@@ -39,12 +39,19 @@ function standardDetails(rule) {
     }).join("")}
     <p class="small">학습용 요약이며, 개별 거래의 적용 여부는 계약과 주석을 확인합니다.</p></details>`;
 }
+function formatRawAmount(value) {
+  const text = String(value ?? "").trim();
+  if (!text) return "미확인";
+  const [integer, fraction] = text.replaceAll(",", "").split(".");
+  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return fraction === undefined ? grouped : `${grouped}.${fraction}`;
+}
 function reviewDetails(rule) {
   const review = current.auditReviews?.find(item => item.rule === rule);
   if (!review) return '<p class="small">감사 검토 근거 확인 대기</p>';
   const inputRows = review.inputs.map(input => `<tr>
     <th scope="row">${escapeHtml(input.accountName)}<small>${escapeHtml(input.statement)} · ${escapeHtml(input.matchMethod)}</small></th>
-    <td>${input.amounts.map(amount => `<div>${escapeHtml(amount.period)} · ${escapeHtml(amount.value || "미확인")}</div>`).join("")}
+    <td>${input.amounts.map(amount => `<div>${escapeHtml(amount.period)} · ${escapeHtml(formatRawAmount(amount.value))}</div>`).join("")}
     <small>${escapeHtml(input.currency)}</small></td></tr>`).join("");
   const sections = review.sections.map(section => `<article class="review-source">
     <a href="${escapeHtml(section.url)}" target="_blank" rel="noopener">${escapeHtml(section.title)} ↗</a>
