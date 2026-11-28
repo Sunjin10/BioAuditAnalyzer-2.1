@@ -1,4 +1,5 @@
 import io
+from decimal import Decimal
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -6,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from scripts.build_dashboard import ROOT, build_dashboard
+from scripts.build_dashboard import ROOT, build_dashboard, build_financial_statements
 from src.financial_metrics import calculate_metrics
 
 
@@ -47,6 +48,63 @@ class DashboardTests(unittest.TestCase):
                     self.assertEqual(report.count("<!-- INT02_START -->"), 1)
                     self.assertIn(company["receipt"], report)
                     self.assertEqual(len(company["rawSha256"]), 64)
+                    self.assertTrue(company["business"]["summary"])
+                    self.assertTrue(company["business"]["sourceUrl"].startswith("https://"))
+                    periods = {2023: "bfefrmtrm_amount", 2024: "frmtrm_amount",
+                               2025: "thstrm_amount"}
+                    for group in company["financials"]["groups"].values():
+                        source = raw.loc[raw["sj_div"].eq(group["statement"])]
+                        self.assertEqual(len(group["rows"]), len(source))
+                        for row in group["rows"]:
+                            original = raw.loc[int(row["id"])]
+                            self.assertEqual(row["name"], original["account_nm"])
+                            for year, field in periods.items():
+                                value = original.get(field, "").strip().replace(",", "")
+                                if value in ("", "-"):
+                                    self.assertIsNone(row["values"][str(year)])
+                                else:
+                                    if value.startswith("(") and value.endswith(")"):
+                                        value = "-" + value[1:-1]
+                                    self.assertEqual(Decimal(row["values"][str(year)]),
+                                                     Decimal(value))
+                    latest = company["financials"]["ratios"][-1]["values"]
+                    for name, value in company["metrics"].items():
+                        self.assertEqual(latest[name] if name != "기업" and
+                                         name != "재무제표기준" else value, value)
+                    for signal in company["risk"]:
+                        keys = payload["ruleStandards"][signal["규칙"]]
+                        self.assertTrue(keys)
+                        for key in keys:
+                            self.assertIn(key, payload["standards"])
                     self.assertEqual(
                         (downloads / f"{prefix}_raw.csv").read_bytes(),
                         (ROOT / "outputs" / f"{prefix}_raw.csv").read_bytes())
+
+
+    def test_financial_rows_keep_missing_zero_decimal_and_exact_won(self):
+        raw = pd.DataFrame([
+            {"sj_div": "BS", "account_id": "ifrs-full_Assets",
+             "account_nm": "자산총계", "thstrm_amount": "9007199254740993",
+             "frmtrm_amount": "0", "bfefrmtrm_amount": "-"},
+            {"sj_div": "IS", "account_id": "ifrs-full_BasicEarningsLossPerShare",
+             "account_nm": "기본주당이익", "thstrm_amount": "(12.50)",
+             "frmtrm_amount": "0.00", "bfefrmtrm_amount": ""},
+        ])
+        result = build_financial_statements(raw, 2025)
+        self.assertEqual(result["years"], [2023, 2024, 2025])
+        assets = result["groups"]["balance"]["rows"][0]
+        self.assertEqual(assets["values"]["2025"], "9007199254740993")
+        self.assertEqual(assets["values"]["2024"], "0")
+        self.assertIsNone(assets["values"]["2023"])
+        eps = result["groups"]["income"]["rows"][0]
+        self.assertEqual(eps["unit"], "원/주")
+        self.assertEqual(eps["values"]["2025"], "-12.50")
+        self.assertEqual(result["groups"]["cash"]["rows"], [])
+
+    def test_nonfinite_statement_amount_is_rejected(self):
+        raw = pd.DataFrame([{
+            "sj_div": "BS", "account_id": "ifrs-full_Assets",
+            "account_nm": "자산총계", "thstrm_amount": "Infinity"
+        }])
+        with self.assertRaisesRegex(ValueError, "유효하지 않은 금액"):
+            build_financial_statements(raw, 2025)

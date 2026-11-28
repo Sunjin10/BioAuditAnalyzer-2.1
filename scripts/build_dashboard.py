@@ -5,6 +5,7 @@ import json
 import shutil
 import tempfile
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import pandas as pd
@@ -27,6 +28,63 @@ def records(frame):
     return json.loads(frame.to_json(orient="records", force_ascii=False))
 
 
+
+def build_financial_statements(raw, year):
+    """2025 보고서의 비교표시 열을 연도별 본표로 제공한다."""
+    periods = [(year - 2, "bfefrmtrm_amount"),
+               (year - 1, "frmtrm_amount"), (year, "thstrm_amount")]
+    groups = {"income": ("IS", "CIS"), "balance": ("BS",), "cash": ("CF",)}
+    statements = {}
+    for group, candidates in groups.items():
+        statement = next((code for code in candidates
+                          if raw["sj_div"].eq(code).any()), candidates[0])
+        selected = raw.loc[raw["sj_div"].eq(statement)]
+        rows = []
+        for index, row in selected.iterrows():
+            values = {}
+            for period_year, field in periods:
+                text = str(row.get(field, "")).strip().replace(",", "")
+                if text in ("", "-", "nan", "None"):
+                    values[str(period_year)] = None
+                    continue
+                if text.startswith("(") and text.endswith(")"):
+                    text = "-" + text[1:-1]
+                try:
+                    amount = Decimal(text)
+                except InvalidOperation:
+                    raise ValueError(f"{row['account_nm']}: 금액 형식 확인 필요") from None
+                if not amount.is_finite():
+                    raise ValueError(f"{row['account_nm']}: 유효하지 않은 금액")
+                # 원 단위 정밀도와 주당이익의 소수 자릿수를 유지한다.
+                values[str(period_year)] = format(amount, "f")
+            per_share = ("주당" in row["account_nm"]
+                         or "PerShare" in row["account_id"])
+            rows.append({"id": str(index), "name": row["account_nm"],
+                         "accountId": row["account_id"],
+                         "detail": row.get("account_detail", ""),
+                         "unit": "원/주" if per_share else "원",
+                         "values": values})
+        statements[group] = {"statement": statement, "rows": rows}
+
+    ratios = []
+    for period_year, field in periods:
+        shifted = raw.copy()
+        shifted["thstrm_amount"] = raw.get(field, pd.Series("", index=raw.index))
+        previous_field = {year: "frmtrm_amount",
+                          year - 1: "bfefrmtrm_amount"}.get(period_year)
+        shifted["frmtrm_amount"] = raw.get(
+            previous_field, pd.Series("", index=raw.index))
+        shifted["bfefrmtrm_amount"] = (
+            raw.get("bfefrmtrm_amount", pd.Series("", index=raw.index))
+            if period_year == year else ""
+        )
+        frame, details = calculate_metrics(
+            shifted, "", period_year, "", with_details=True)
+        ratios.append({"year": period_year,
+                       "values": records(frame)[0], "details": details})
+    return {"years": [value for value, _ in periods],
+            "groups": statements, "ratios": ratios}
+
 def build_dashboard(destination):
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
@@ -35,6 +93,7 @@ def build_dashboard(destination):
     downloads = destination / "downloads"
     downloads.mkdir(exist_ok=True)
     companies = []
+    content = json.loads((ROOT / "web" / "content.json").read_text(encoding="utf-8"))
 
     for raw_path in sorted((ROOT / "outputs").glob("*_raw.csv")):
         company, year_text, scope = raw_path.stem.removesuffix("_raw").rsplit("_", 2)
@@ -78,6 +137,8 @@ def build_dashboard(destination):
 
         companies.append({
             "id": prefix, "name": company, "year": year, "scope": scope,
+            "business": content["businesses"][company],
+            "financials": build_financial_statements(raw, year),
             "model": model, "metrics": records(metrics)[0], "details": details,
             "focus": records(focus), "risk": records(risk), "pbc": records(pbc),
             "intangible": records(screen)[0], "receipt": receipt,
@@ -89,7 +150,8 @@ def build_dashboard(destination):
     if not companies:
         raise ValueError("웹에 표시할 원본 CSV가 없습니다.")
     payload = {"builtAt": datetime.now(timezone.utc).isoformat(),
-               "companies": companies}
+               "companies": companies, "standards": content["standards"],
+               "ruleStandards": content["ruleStandards"]}
     (destination / "data.json").write_text(
         json.dumps(payload, ensure_ascii=False, allow_nan=False, indent=2),
         encoding="utf-8"

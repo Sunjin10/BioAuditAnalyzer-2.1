@@ -8,6 +8,13 @@ const modelNames = {license:"기술이전·신약개발형", manufacturing:"의�
 const modelNotes = {license:"라이선스 수익과 연구개발 관련 검토항목", manufacturing:"재고자산과 제조·판매 관련 검토항목", mixed:"수익인식·재고·무형자산 관련 검토항목"};
 const tabs = new Set(["overview", "metrics", "risk", "pbc", "source"]);
 let dataset, current, tab;
+let financialGroup = "income";
+let financialUnit = "억 원";
+let trendId = null;
+const financialGroups = {
+  income: "손익계산서", balance: "재무상태표",
+  cash: "현금흐름표", ratios: "주요 비율"
+};
 const badge = (text, color = "") => `<span class="badge ${color}">${escapeHtml(text)}</span>`;
 const download = suffix => `./downloads/${encodeURIComponent(current.id + suffix)}`;
 function panel(title, body, action = "") {
@@ -17,7 +24,20 @@ function renderSignals(signals) {
   if (!signals.length) return '<p class="empty">설정한 규칙에 해당하는 검토 신호가 없습니다.</p>';
   return signals.map(row => `<article class="signal">${badge(row["규칙"], "blue")} ${badge(row["검토우선순위"], "amber")}
     <h3>${escapeHtml(row["검토 신호"])}</h3><p>${escapeHtml(row["근거"])}</p>
-    <p>${escapeHtml(row["관련 기준"])}</p></article>`).join("");
+    <p class="standard-label">관련 회계기준 · ${escapeHtml(row["관련 기준"])}</p>
+    ${standardDetails(row["규칙"])}</article>`).join("");
+}
+function standardDetails(rule) {
+  const keys = dataset.ruleStandards[rule] ?? [];
+  if (!keys.length) return "";
+  return `<details class="standard-details"><summary>회계기준 요약과 확인할 내용</summary>
+    ${keys.map(key => {
+      const item = dataset.standards[key];
+      return `<div class="standard-item"><h4>${escapeHtml(item.title)}</h4>
+        <p>${escapeHtml(item.summary)}</p><p>확인할 내용 · ${escapeHtml(item.check)}</p>
+        <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener">IFRS Foundation 기준 안내 ↗</a></div>`;
+    }).join("")}
+    <p class="small">학습용 요약이며, 개별 거래의 적용 여부는 계약과 주석을 확인합니다.</p></details>`;
 }
 function kpi(label, key, unit, note) {
   return `<article class="kpi"><div class="kpi-label">${label}</div>
@@ -39,22 +59,114 @@ function overview() {
     ${kpi("영업이익", "영업이익(억 원)", "억 원", `영업이익률 ${number(m["영업이익률(%)"])}${m["영업이익률(%)"] == null ? "" : "%"}`)}
     <article class="kpi"><div class="kpi-label">추가 검토 신호</div><div class="kpi-value">${current.risk.length}<small>건</small></div>
     <p class="kpi-note">관련 요청자료 ${current.pbc.length}건</p></article></div>
+    ${panel("사업의 개요", `<p class="business-summary">${escapeHtml(current.business.summary)}</p>
+      <p class="business-source"><a href="${escapeHtml(current.business.sourceUrl)}" target="_blank" rel="noopener">${escapeHtml(current.business.sourceLabel)} ↗</a></p>`)}
     <div class="grid2">${panel("우선 확인할 검토 신호", renderSignals(current.risk.slice(0, 2)),
       '<button class="link-button" data-go="risk">전체 보기 →</button>')}
     ${panel("매출과 재고의 변화", bars + '<p class="rule-note">전년 대비 증감률 · 막대는 변화의 절댓값 크기이며, 방향은 표시된 부호로 확인합니다.</p>')}</div>
     ${panel("사업모델별 검토항목", `<div class="table-scroll"><table class="rows"><thead><tr><th>검토항목</th><th>계산 상태</th><th>확인할 내용</th></tr></thead><tbody>${focusRows}</tbody></table></div>`,
-      '<button class="link-button" data-go="metrics">재무지표 보기 →</button>')}
+      '<button class="link-button" data-go="metrics">재무제표 보기 →</button>')}
     <p class="notice">검토 신호는 학습용 임계값에 따른 선별 결과입니다. 계약조건과 주석, 회사의 상세자료를 확인해 판단해야 합니다.</p>`;
 }
+function statementValue(value, unit, rowUnit) {
+  if (value == null) return "미확인";
+  if (rowUnit === "원/주") return number(value) + " 원/주";
+  if (unit === "원" && /^-?\d+$/.test(value)) {
+    return new Intl.NumberFormat("ko-KR").format(BigInt(value));
+  }
+  return number(Number(value) / (unit === "원" ? 1 : 1e8));
+}
+function trendChart(row, years) {
+  const divisor = row.unit === "원/주" || financialUnit === "원" ? 1 : 1e8;
+  const unit = row.unit === "원/주" ? "원/주" : financialUnit;
+  const values = years.map(year => row.values[year] == null
+    ? null : Number(row.values[year]) / divisor);
+  const available = values.filter(value => value !== null);
+  if (!available.length) return '<p class="empty">이 항목은 그래프에 표시할 금액이 없습니다.</p>';
+  const high = Math.max(0, ...available) || 1;
+  const low = Math.min(0, ...available);
+  const y = value => 32 + (high - value) / (high - low) * 110;
+  const baseline = y(0);
+  const bars = values.map((value, index) => {
+    const x = 145 + index * 240;
+    const year = years[index];
+    if (value === null) {
+      return `<text x="${x}" y="100" text-anchor="middle">미확인</text>
+        <text x="${x}" y="175" text-anchor="middle">${year}</text>`;
+    }
+    const top = value >= 0 ? y(value) : baseline;
+    const height = Math.abs(y(value) - baseline);
+    return `<rect x="${x - 35}" y="${top}" width="70" height="${height}"
+      rx="3" fill="${value < 0 ? "#c28565" : "#668ed0"}"></rect>
+      <text x="${x}" y="${value >= 0 ? top - 8 : top + height + 15}" text-anchor="middle">${number(value)}</text>
+      <text x="${x}" y="175" text-anchor="middle">${year}</text>`;
+  }).join("");
+  return `<div class="financial-chart"><p class="small">${escapeHtml(row.name)} · ${unit}</p>
+    <svg viewBox="0 0 780 190" role="img" aria-label="${escapeHtml(row.name)} 연도별 추이">
+    <line x1="45" y1="${baseline}" x2="735" y2="${baseline}" stroke="#d4dce8"></line>${bars}</svg></div>`;
+}
+function ratioTable() {
+  const metadata = new Set(["기업", "사업연도", "재무제표기준", "매출액(억 원)", "영업이익(억 원)"]);
+  const rows = Object.keys(current.metrics).filter(key => !metadata.has(key)).map(key => {
+    const cells = current.financials.ratios.map(period => {
+      const value = period.values[key];
+      return `<td class="value">${value == null ? "계산 불가" : number(value)}
+        <details><summary>${value == null ? "이유" : "산식"}</summary>
+        <p>${escapeHtml(period.details[key] ?? "계산 근거 미제공")}</p></details></td>`;
+    }).join("");
+    return `<tr><th scope="row">${escapeHtml(key)}</th>${cells}</tr>`;
+  }).join("");
+  return panel("주요 비율", `<div class="table-scroll"><table class="rows financial-table">
+    <thead><tr><th>항목</th>${current.financials.years.map(year => `<th>${year}</th>`).join("")}</tr></thead>
+    <tbody>${rows}</tbody></table></div>
+    <p class="rule-note">각 연도의 저장된 비교금액으로 계산합니다. 전기·전전기 잔액이 부족하면 해당 비율을 계산 불가로 표시합니다. 산식의 입력 금액은 원 단위입니다.</p>`);
+}
 function metrics() {
-  const metadata = new Set(["기업", "사업연도", "재무제표기준"]);
-  const rows = Object.entries(current.metrics).filter(([key]) => !metadata.has(key)).map(([key, value]) => `
-    <tr><td>${escapeHtml(key)}</td><td class="value">${number(value)}</td>
-    <td><details${value == null ? " open" : ""}><summary>${value == null ? "계산 불가 이유" : "계산 근거"}</summary>
-    <p>${escapeHtml(current.details[key] ?? "계산 근거 미제공")}</p></details></td></tr>`).join("");
-  return panel("주요 재무지표", `<p class="small">계산 근거를 펼치면 계산에 사용한 원 단위 금액을 확인할 수 있습니다.</p>
-    <div class="table-scroll"><table class="rows"><thead><tr><th>지표</th><th>값</th><th>계산 설명</th></tr></thead>
-    <tbody>${rows}</tbody></table></div>`);
+  const controls = `<div class="financial-controls">${Object.entries(financialGroups).map(([key, label]) =>
+    `<button class="chip ${financialGroup === key ? "active" : ""}"
+    data-financial-group="${key}" aria-pressed="${financialGroup === key}">${label}</button>`).join("")}</div>`;
+  if (financialGroup === "ratios") return controls + ratioTable();
+  const statement = current.financials.groups[financialGroup];
+  const headlineIds = {
+    income: ["ifrs-full_Revenue", "ifrs-full_CostOfSales", "ifrs-full_GrossProfit",
+      "dart_OperatingIncomeLoss", "ifrs-full_ProfitLossBeforeTax", "ifrs-full_ProfitLoss",
+      "ifrs-full_OtherComprehensiveIncome", "ifrs-full_ComprehensiveIncome"],
+    balance: ["ifrs-full_Assets", "ifrs-full_CurrentAssets", "ifrs-full_NoncurrentAssets",
+      "ifrs-full_Liabilities", "ifrs-full_CurrentLiabilities", "ifrs-full_NoncurrentLiabilities",
+      "ifrs-full_Equity"],
+    cash: ["ifrs-full_CashFlowsFromUsedInOperatingActivities",
+      "ifrs-full_CashFlowsFromUsedInInvestingActivities",
+      "ifrs-full_CashFlowsFromUsedInFinancingActivities",
+      "dart_CashAndCashEquivalentsAtBeginningOfPeriodCf",
+      "dart_CashAndCashEquivalentsAtEndOfPeriodCf"]
+  }[financialGroup];
+  const rank = row => {
+    const position = headlineIds.indexOf(row.accountId);
+    return position < 0 ? headlineIds.length : position;
+  };
+  const rows = [...statement.rows].sort((first, second) => rank(first) - rank(second));
+  if (!rows.length) return controls + panel(financialGroups[financialGroup], '<p class="empty">저장된 계정이 없습니다.</p>');
+  const primaryIds = {income: "ifrs-full_Revenue", balance: "ifrs-full_Assets",
+    cash: "ifrs-full_CashFlowsFromUsedInOperatingActivities"};
+  const selected = rows.find(row => row.id === trendId) ??
+    rows.find(row => row.accountId === primaryIds[financialGroup]) ?? rows[0];
+  trendId = selected.id;
+  const years = current.financials.years;
+  const tableRows = rows.map(row => `<tr class="${selected.id === row.id ? "selected-metric" : ""}">
+    <th scope="row"><button class="metric-choice" data-financial-metric="${row.id}">${escapeHtml(row.name)}</button></th>
+    ${years.map(year => `<td class="value">${statementValue(row.values[year], financialUnit, row.unit)}</td>`).join("")}</tr>`).join("");
+  return controls + panel(financialGroups[financialGroup],
+    `${trendChart(selected, years)}<div class="table-scroll"><table class="rows financial-table">
+    <caption>${escapeHtml(current.name)} · ${financialGroups[financialGroup]} · ${financialUnit} (주당이익은 원/주)</caption>
+    <thead><tr><th>항목</th>${years.map(year => `<th>${year}${financialGroup === "balance" ? "년 말" : "년"}</th>`).join("")}</tr></thead>
+    <tbody>${tableRows}</tbody></table></div>
+    <p class="rule-note">${current.year}년 보고서의 당기·전기·전전기 비교표시 금액입니다. 본표 종류는 ${statement.statement}이며,
+    주요 합계항목을 먼저 표시합니다. 계정명을 누르면 그래프가 바뀝니다. 미확인은 0과 구분합니다. 기간별 연결 범위·재작성 여부는 공시 원문에서 확인하세요.</p>
+    <div class="downloads">${current.sourceUrl ? `<a href="${escapeHtml(current.sourceUrl)}" target="_blank" rel="noopener">공시 원문 ↗</a>` : ""}
+    <a href="${download("_raw.csv")}" download>원본 CSV ↓</a>
+    <a href="${download("_metrics.csv")}" download>계산 지표 CSV ↓</a></div>`,
+    `<label class="small">표 단위 <select id="financialUnit"><option value="억 원" ${financialUnit === "억 원" ? "selected" : ""}>억 원</option>
+    <option value="원" ${financialUnit === "원" ? "selected" : ""}>원</option></select></label>`);
 }
 function risk() {
   const s = current.intangible;
@@ -66,7 +178,7 @@ function risk() {
     <tr><td>증가율</td><td class="value">${number(s["증감률(%)"])}${s["증감률(%)"] == null ? "" : "%"}</td></tr>
     <tr><td>INT-02</td><td>${badge(s["INT-02"], s["INT-02"] === "발생" ? "amber" : "teal")}</td></tr>
     </tbody></table><p class="rule-note">INT-02는 증가액 100억 원 이상이며 증가율 5% 이상일 때 발생합니다. 취득·내부개발·사업결합 등의 증가 원인을 별도로 확인합니다.</p>`)}</div>
-    <div class="notice">지표가 계산 불가이면 해당 규칙의 신호가 생략될 수 있습니다. 재무지표 탭에서 계산 상태를 함께 확인하세요.</div>`;
+    <div class="notice">지표가 계산 불가이면 해당 규칙의 신호가 생략될 수 있습니다. 재무제표의 주요 비율에서 계산 상태를 함께 확인하세요.</div>`;
 }
 function pbc() {
   return panel("후속 확인을 위한 요청자료", `<p class="small">탐지된 규칙과 사업모델에 연결된 요청자료입니다. 실제 수령 여부는 별도 확인이 필요합니다.</p>
@@ -82,27 +194,13 @@ function filterPbc(query = "") {
     : '<p class="empty">해당하는 요청자료가 없습니다.</p>';
 }
 function source() {
-  const base = "https://github.com/Sunjin10/BioAuditAnalyzer-2.1/blob/main/";
-  return panel("사용한 자료와 검증 범위", `<dl class="source-list">
-    <dt>분석 자료</dt><dd>${escapeHtml(current.name)} ${current.year}년 사업보고서 · ${current.scope === "CFS" ? "연결" : "별도"}재무제표</dd>
-    <dt>입력 단위</dt><dd>원 · 재무지표는 억 원, %, 회로 구분</dd>
-    <dt>접수번호</dt><dd>${escapeHtml(current.receipt ?? "미확인")}</dd>
-    <dt>공시 원문</dt><dd>${current.sourceUrl ? `<a href="${escapeHtml(current.sourceUrl)}" target="_blank" rel="noopener">DART 사업보고서 열기 ↗</a>` : "원문 링크 미확인"}</dd>
-    <dt>재계산 시각</dt><dd>${escapeHtml(new Date(dataset.builtAt).toLocaleString("ko-KR", {timeZone:"Asia/Seoul"}))} (한국 시간)</dd>
-    <dt>확인한 범위</dt><dd>저장된 원본 CSV를 기존 Python 분석 엔진으로 재계산했습니다. 최신 정정공시 확인과 공시 원문 금액 대사는 별도입니다.</dd>
-    <dt>사업모델</dt><dd>${modelNames[current.model]} · 분석 설정값</dd>
-    <dt>원본 SHA-256</dt><dd><code>${escapeHtml(current.rawSha256)}</code></dd>
-    </dl><div class="downloads"><a href="${download("_raw.csv")}" download>원본 CSV ↓</a>
-    <a href="${download("_metrics.csv")}" download>재무지표 CSV ↓</a><a href="${download("_risk.csv")}" download>검토 신호 CSV ↓</a>
-    <a href="${download("_pbc.csv")}" download>요청자료 CSV ↓</a>
-    <a href="${base}docs/accounting_audit_review.md" target="_blank" rel="noopener">회계·감사 검토항목 ↗</a></div>`) +
-    panel("검토 규칙", `<div class="table-scroll"><table class="rows"><thead><tr><th>규칙</th><th>학습용 탐지 조건</th></tr></thead><tbody>
+  return panel("검토 기준", `<div class="table-scroll"><table class="rows"><thead><tr><th>규칙</th><th>학습용 탐지 조건</th></tr></thead><tbody>
     <tr><td>REV-01</td><td>매출 증가율 50% 이상</td></tr>
     <tr><td>INV-01</td><td>재고 증가율이 매출 증가율보다 15%p 이상 높음</td></tr>
     <tr><td>INV-02</td><td>재고회전율 전년 대비 5% 이상 하락</td></tr>
     <tr><td>INT-01</td><td>무형자산·영업권 비중 15% 이상</td></tr>
     <tr><td>INT-02</td><td>증가액 100억 원 이상이며 증가율 5% 이상</td></tr></tbody></table></div>
-    <p class="rule-note">이 조건은 공식 회계·감사기준의 위험 판정 임계값이 아닙니다. 영업권과 개별 개발비는 주석에서 구분해 확인해야 합니다.</p>`);
+    <p class="rule-note">학습용 선별 기준입니다. 공식 회계·감사기준의 위험 판정 임계값과 구분하며, 개별 거래의 계약조건과 주석을 확인해 검토합니다.</p>`);
 }
 function render() {
   const [encodedId, view] = location.hash.slice(1).split("/");
@@ -131,6 +229,12 @@ function render() {
     else button.removeAttribute("aria-current");
   });
   $("#content").innerHTML = ({overview, metrics, risk, pbc, source})[tab]();
+  if (tab === "metrics" && $("#financialUnit")) {
+    $("#financialUnit").addEventListener("change", event => {
+      financialUnit = event.target.value;
+      render();
+    });
+  }
   if (tab === "pbc") {
     filterPbc();
     $("#pbcSearch").addEventListener("input", event => filterPbc(event.target.value));
@@ -139,8 +243,19 @@ function render() {
 document.addEventListener("click", event => {
   const company = event.target.closest("[data-company]");
   const destination = event.target.closest("[data-tab], [data-go]");
-  if (company) location.hash = `${company.dataset.company}/${tab}`;
-  else if (destination) location.hash = `${current.id}/${destination.dataset.tab ?? destination.dataset.go}`;
+  const group = event.target.closest("[data-financial-group]");
+  const metric = event.target.closest("[data-financial-metric]");
+  if (group) {
+    financialGroup = group.dataset.financialGroup;
+    trendId = null;
+    render();
+  } else if (metric) {
+    trendId = metric.dataset.financialMetric;
+    render();
+  } else if (company) {
+    trendId = null;
+    location.hash = `${company.dataset.company}/${tab}`;
+  } else if (destination) location.hash = `${current.id}/${destination.dataset.tab ?? destination.dataset.go}`;
 });
 try {
   const response = await fetch("./data.json");
