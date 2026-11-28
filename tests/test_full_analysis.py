@@ -57,6 +57,9 @@ class FullAnalysisTests(unittest.TestCase):
             self.assertEqual(risk["규칙"].eq("INT-02").sum(), 1)
             self.assertEqual(pbc["규칙"].eq("INT-02").sum(), 2)
             self.assertEqual(report.count("<!-- INT02_START -->"), 1)
+            self.assertIn(f"탐지된 신호 수: {len(risk)}건", report)
+            self.assertIn("### INT-02", report)
+            self.assertIn("관련 주석 확인 대기", report)
             self.assertIn("계산 근거·불가 이유", report)
             self.assertIn("당기 매출액 · 전기 매출액 금액 없음", report)
             self.assertIn("30,000,000,000원 ÷ 100,000,000,000원 × 100",

@@ -1,4 +1,10 @@
 import argparse
+import pandas as pd
+
+from src.audit_review import build_audit_reviews
+from src.financial_metrics import calculate_metrics
+from src.biotech_profile import build_focus_report
+from src.report_writer import save_company_report
 
 from scripts.run_company import main as run_company
 from scripts.run_int02 import process_company
@@ -57,12 +63,28 @@ def main():
 
     print("\n[3/3] INT-02 위험·PBC 통합", flush=True)
 
-    merge_int02(
+    risk, pbc = merge_int02(
         company,
         args.year,
         business_model=args.model,
         screen_path=screen_path
     )
+
+    # 최종 INT-02 병합 결과로 보고서와 감사 검토 근거를 함께 갱신한다.
+    raw = pd.read_csv(raw_path, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+    scope = raw_path.stem.split("_")[-2]
+    metrics, details = calculate_metrics(raw, company, args.year, scope,
+                                         with_details=True)
+    report_path = raw_path.parent.parent / "reports" / (
+        raw_path.stem.removesuffix("_raw") + "_report.md")
+    receipt = next((value for value in raw.get("rcept_no", []) if value), None)
+    reviews = build_audit_reviews(raw, risk, pbc, company=company, year=args.year,
+                                  scope=scope, raw_path=raw_path)
+    save_company_report(
+        metrics, build_focus_report(metrics, args.model), risk, pbc, args.model,
+        report_path, receipt_no=receipt, metric_details=details,
+        audit_reviews=reviews)
+    process_company(company, args.year, raw_path=raw_path)
 
     print("\nBioAuditAnalyzer 통합 분석 완료!")
 

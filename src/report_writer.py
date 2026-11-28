@@ -49,7 +49,8 @@ def save_company_report(
     business_model,
     output_path,
     receipt_no=None,
-    metric_details=None
+    metric_details=None,
+    audit_reviews=None
 ):
     """기업별 재무·감사 분석 결과를 Markdown으로 저장한다."""
 
@@ -158,8 +159,57 @@ def save_company_report(
    충분하고 적합한 감사증거를 별도로 검토해야 한다.
 """
 
+    if audit_reviews is not None:
+        report += audit_review_section(audit_reviews)
+
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(report, encoding="utf-8")
 
     return path
+
+
+
+def audit_review_section(reviews):
+    """웹과 같은 근거·미확인 원인·증빙을 내려받는 보고서에도 포함한다."""
+    parts = ["\n## 검토 신호별 감사 검토 근거\n",
+             "원본 수치와 주석에서 확인한 내용, 가능한 설명과 원인 판단 상태를 구분합니다.\n"]
+    for review in reviews:
+        parts.extend([
+            f"### {review['rule']} · {review['company']}\n",
+            f"- 관찰된 변화 · {review['fact']}",
+            f"- 원인 판단 상태 · {review['causeStatus']}",
+            f"- 회계 쟁점 · {review['issue']}",
+            f"- 관련 기준 · {review['standards']}",
+            f"- 자료 · {review['year']}년 · {review['scope']} · 접수번호 {review['receipt']}",
+        ])
+        if review["reportUrl"]:
+            parts.append(f"- [사업보고서 원문]({review['reportUrl']})")
+        inputs = [{
+            "계정": item["accountName"], "표준 ID": item["accountId"],
+            "본표": item["statement"],
+            "원본 금액": " / ".join(
+                f"{amount['period']} {amount['value'] or '미확인'}"
+                for amount in item["amounts"]),
+            "통화": item["currency"],
+        } for item in review["inputs"]]
+        parts.append("\n" + markdown_table(pd.DataFrame(inputs),
+                                          ["계정", "표준 ID", "본표", "원본 금액", "통화"]))
+        parts.append("\n**연결한 사업보고서·주석**\n")
+        for section in review["sections"]:
+            parts.append(f"- [{section['title']}]({section['url']}) · {section['status']}")
+            if section.get("observation"):
+                parts.append("  " + section["observation"]["summary"])
+        if not review["sections"]:
+            parts.append("- 관련 주석 확인 대기")
+        parts.append("\n**추가 확인할 증빙**\n")
+        parts.append(markdown_table(pd.DataFrame(review["evidence"]),
+                                    ["요청자료", "검증목적", "검증절차"]))
+        parts.append("\n**가능한 대안적 설명 · 가설**\n")
+        alternatives = pd.DataFrame(review["alternatives"]).rename(columns={
+            "explanation": "가능한 설명", "evidence": "판별 자료",
+            "challenge": "함께 확인할 반대 증거"})
+        parts.append(markdown_table(alternatives,
+                                    ["가능한 설명", "판별 자료", "함께 확인할 반대 증거"]))
+        parts.append(f"\n원본 CSV SHA-256 · {review['rawSha256'] or '미확인'}\n")
+    return "\n".join(parts)

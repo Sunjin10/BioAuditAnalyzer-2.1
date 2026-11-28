@@ -11,6 +11,7 @@ from src.dart_client import (
 )
 
 from src.financial_metrics import calculate_metrics
+from src.audit_review import build_audit_reviews
 
 from src.biotech_profile import build_focus_report
 
@@ -226,7 +227,10 @@ def main(argv=None):
         business_model=args.model,
         output_path=report_path,
         receipt_no=receipt_no,
-        metric_details=metric_details
+        metric_details=metric_details,
+        audit_reviews=build_audit_reviews(
+            fs, biotech_risk_df, biotech_pbc_df, company=company["corp_name"],
+            year=args.year, scope=fs_div, raw_path=output_path)
     )
 
     print("\n기업별 분석 보고서 저장 완료:", report_path)

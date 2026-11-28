@@ -78,8 +78,8 @@ def parse_amount(value):
     return int(text)
 
 
-def get_amount(fs, account, period):
-    """표준계정 ID를 우선 검색하고 금액을 가져온다."""
+def get_account_row(fs, account):
+    """금액 계산과 출처 추적에서 동일한 계정 선택 규칙을 사용한다."""
     statements, ids, names = ACCOUNT_MAP[account]
 
     for statement in statements:
@@ -98,9 +98,15 @@ def get_amount(fs, account, period):
             )
 
         if len(rows) == 1:
-            return parse_amount(rows.iloc[0].get(period))
+            return rows.iloc[0]
 
     return None
+
+
+def get_amount(fs, account, period):
+    """표준계정 ID를 우선 검색하고 금액을 가져온다."""
+    row = get_account_row(fs, account)
+    return None if row is None else parse_amount(row.get(period))
 
 
 def safe_ratio(numerator, denominator, multiplier=1):

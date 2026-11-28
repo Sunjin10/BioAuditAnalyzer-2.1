@@ -20,12 +20,12 @@ const download = suffix => `./downloads/${encodeURIComponent(current.id + suffix
 function panel(title, body, action = "") {
   return `<section class="panel"><div class="panelhead"><h2>${title}</h2>${action}</div>${body}</section>`;
 }
-function renderSignals(signals) {
+function renderSignals(signals, detailed = false) {
   if (!signals.length) return '<p class="empty">설정한 규칙에 해당하는 검토 신호가 없습니다.</p>';
   return signals.map(row => `<article class="signal">${badge(row["규칙"], "blue")} ${badge(row["검토우선순위"], "amber")}
     <h3>${escapeHtml(row["검토 신호"])}</h3><p>${escapeHtml(row["근거"])}</p>
     <p class="standard-label">관련 회계기준 · ${escapeHtml(row["관련 기준"])}</p>
-    ${standardDetails(row["규칙"])}</article>`).join("");
+    ${detailed ? reviewDetails(row["규칙"]) : standardDetails(row["규칙"])}</article>`).join("");
 }
 function standardDetails(rule) {
   const keys = dataset.ruleStandards[rule] ?? [];
@@ -38,6 +38,51 @@ function standardDetails(rule) {
         <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener">IFRS Foundation 기준 안내 ↗</a></div>`;
     }).join("")}
     <p class="small">학습용 요약이며, 개별 거래의 적용 여부는 계약과 주석을 확인합니다.</p></details>`;
+}
+function reviewDetails(rule) {
+  const review = current.auditReviews?.find(item => item.rule === rule);
+  if (!review) return '<p class="small">감사 검토 근거 확인 대기</p>';
+  const inputRows = review.inputs.map(input => `<tr>
+    <th scope="row">${escapeHtml(input.accountName)}<small>${escapeHtml(input.statement)} · ${escapeHtml(input.matchMethod)}</small></th>
+    <td>${input.amounts.map(amount => `<div>${escapeHtml(amount.period)} · ${escapeHtml(amount.value || "미확인")}</div>`).join("")}
+    <small>${escapeHtml(input.currency)}</small></td></tr>`).join("");
+  const sections = review.sections.map(section => `<article class="review-source">
+    <a href="${escapeHtml(section.url)}" target="_blank" rel="noopener">${escapeHtml(section.title)} ↗</a>
+    <span class="small"> · ${escapeHtml(section.status)}</span>
+    ${section.observation ? `<p>${escapeHtml(section.observation.summary)}</p>
+      <span class="small">${escapeHtml(section.observation.status)} · ${escapeHtml(section.observation.reviewedOn)}</span>`
+      : '<p class="small">구역의 위치를 확인했습니다. 내용 해석은 추가 검토가 필요합니다.</p>'}
+    </article>`).join("");
+  const evidence = review.evidence.map(item => `<li><strong>${escapeHtml(item["요청자료"])}</strong>
+    <p>${escapeHtml(item["검증목적"])}</p>
+    <p class="small">검증절차 · ${escapeHtml(item["검증절차"])}</p></li>`).join("");
+  const alternatives = review.alternatives.map(item => `<article class="alternative">
+    <h5>${escapeHtml(item.explanation)}</h5>
+    <p>판별할 자료 · ${escapeHtml(item.evidence)}</p>
+    <p>반대 증거 확인 · ${escapeHtml(item.challenge)}</p></article>`).join("");
+  return `<details class="audit-review"><summary>공시·주석과 연결한 감사 검토 근거</summary>
+    <div class="review-status">${badge(review.sourceStatus, "blue")} ${badge(review.causeStatus, "amber")}</div>
+    <section class="review-block"><h4>1. 원본 출처와 공시에서 확인한 내용</h4>
+    <p class="small">${review.year}년 · ${escapeHtml(review.scope)} · 접수번호 ${escapeHtml(review.receipt ?? "미확인")}</p>
+    <div class="table-scroll"><table class="rows evidence-table"><thead><tr><th>산출 계정</th><th>원본 금액</th></tr></thead>
+    <tbody>${inputRows}</tbody></table></div>
+    ${sections || '<p class="empty">관련 주석 확인 대기</p>'}
+    <details class="source-trace"><summary>원본 추적 정보</summary>
+      ${review.reportUrl ? `<p><a href="${escapeHtml(review.reportUrl)}" target="_blank" rel="noopener">사업보고서 원문 ↗</a></p>` : ""}
+      <p><a href="${download("_raw.csv")}" download>산출에 사용한 원본 CSV ↓</a></p>
+      <p>CSV SHA-256 · <code>${escapeHtml(review.rawSha256 ?? "미확인")}</code></p>
+      ${review.inputs.map(input => `<p>${escapeHtml(input.accountName)} · <code>${escapeHtml(input.accountId)}</code></p>`).join("")}
+      ${review.sections.map(section => `<p>${escapeHtml(section.title)} · 확인 ${escapeHtml(section.checkedAt)}
+      <br>원문 SHA-256 · <code>${escapeHtml(section.sha256)}</code></p>`).join("")}
+    </details></section>
+    <section class="review-block"><h4>2. 회계기준상 쟁점</h4>
+      <p>${escapeHtml(review.issue)}</p>${standardDetails(rule)}</section>
+    <section class="review-block"><h4>3. 추가 확인할 증빙</h4>
+      <ul class="review-evidence">${evidence || "<li>거래별 증빙 요청사항 확인 필요</li>"}</ul></section>
+    <section class="review-block"><h4>4. 가능한 대안적 설명 · 가설</h4>
+      <p class="small">아래 설명은 원인 후보입니다. 자료를 대사해 지지·반대 증거를 함께 확인합니다.</p>
+      ${alternatives}</section>
+    </details>`;
 }
 function kpi(label, key, unit, note) {
   return `<article class="kpi"><div class="kpi-label">${label}</div>
@@ -168,7 +213,8 @@ function metrics() {
 }
 function risk() {
   const s = current.intangible;
-  return `<div class="grid2">${panel("추가 검토 신호", renderSignals(current.risk))}
+  return `<div class="grid2">${panel("추가 검토 신호", renderSignals(current.risk, true),
+      `<a class="link-button" href="${download("_audit_review.json")}" download>검토 근거 저장 ↓</a>`)}
     ${panel("무형자산·영업권 변동", `<table class="rows"><tbody>
     <tr><td>당기 합계</td><td class="value">${number(Number(s["당기합계(원)"])/1e8)}억 원</td></tr>
     <tr><td>전기 합계</td><td class="value">${number(Number(s["전기합계(원)"])/1e8)}억 원</td></tr>

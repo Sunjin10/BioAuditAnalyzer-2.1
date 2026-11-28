@@ -1,0 +1,145 @@
+{
+  "20260318001528": [
+    {
+      "kind": "business",
+      "title": "4. 매출 및 수주상황",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260318001528&dcmNo=11143520&eleId=13&offset=217433&length=28643&dtd=dart4.xsd",
+      "receipt": "20260318001528",
+      "sha256": "2c3285216cd394778424f49613846fd3e50de031d2c8504e2477c9ccf448308f",
+      "checkedAt": "2026-11-28T13:57:07.777344+00:00",
+      "status": "원문 위치 확인"
+    },
+    {
+      "kind": "inventory",
+      "title": "8. 재고자산 (연결)",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260318001528&dcmNo=11143520&eleId=35&offset=1195751&length=29423&dtd=dart4.xsd",
+      "receipt": "20260318001528",
+      "sha256": "ff957931f28f05afbad8d60c8488040704ea8ae2c049f275ad5bc0d37bd7adcb",
+      "checkedAt": "2026-11-28T13:57:07.925245+00:00",
+      "status": "원문 위치 확인"
+    },
+    {
+      "kind": "intangible",
+      "title": "14. 무형자산 (연결)",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260318001528&dcmNo=11143520&eleId=41&offset=1494687&length=482185&dtd=dart4.xsd",
+      "receipt": "20260318001528",
+      "sha256": "6101b2654aaf48f37967baaaadb9b081a15a0b5360b06fa1dd71afda6419b51e",
+      "checkedAt": "2026-11-28T13:57:08.340408+00:00",
+      "status": "원문 위치 확인"
+    }
+  ],
+  "20260316001415": [
+    {
+      "kind": "business",
+      "title": "4. 매출 및 수주상황",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260316001415&dcmNo=11128845&eleId=13&offset=232301&length=5125&dtd=dart4.xsd",
+      "receipt": "20260316001415",
+      "sha256": "1c35e75be4cc4c0667c4fc9d75670ffcd683bece3690cc7c18c67b45f25bc1f0",
+      "checkedAt": "2026-11-28T13:57:09.758061+00:00",
+      "status": "원문 위치 확인"
+    },
+    {
+      "kind": "inventory",
+      "title": "10. 재고자산 (연결)",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260316001415&dcmNo=11128845&eleId=38&offset=1597414&length=28533&dtd=dart4.xsd",
+      "receipt": "20260316001415",
+      "sha256": "36bdb4bd7405a75def30ba639d4e7129321b6ee565b21bfa51cc8d29216f3638",
+      "checkedAt": "2026-11-28T13:57:09.909497+00:00",
+      "status": "원문 위치 확인"
+    },
+    {
+      "kind": "intangible",
+      "title": "13. 무형자산 (연결)",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260316001415&dcmNo=11128845&eleId=42&offset=1849441&length=375062&dtd=dart4.xsd",
+      "receipt": "20260316001415",
+      "sha256": "2f9d3f9223060f71cfc6a04c980d8cea16d696c173a70ea30eaafed62b1d9fd6",
+      "checkedAt": "2026-11-28T13:57:10.325207+00:00",
+      "status": "원문 위치 확인"
+    }
+  ],
+  "20260323001596": [
+    {
+      "kind": "business",
+      "title": "4. 매출 및 수주상황",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260323001596&dcmNo=11168903&eleId=13&offset=124516&length=31496&dtd=dart4.xsd",
+      "receipt": "20260323001596",
+      "sha256": "1ab727cffbcff350660e8e668f98005cae7a5402bd6b803bd77f44999c484b33",
+      "checkedAt": "2026-11-28T13:57:10.867957+00:00",
+      "status": "원문 위치 확인"
+    },
+    {
+      "kind": "inventory",
+      "title": "10. 재고자산 (연결)",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260323001596&dcmNo=11168903&eleId=34&offset=871028&length=18826&dtd=dart4.xsd",
+      "receipt": "20260323001596",
+      "sha256": "db0b8c473b73482c21a1b68751f1b16da1a4c64f86529b31f9593306fc4ee15d",
+      "checkedAt": "2026-11-28T13:57:11.000544+00:00",
+      "status": "원문 위치 확인"
+    },
+    {
+      "kind": "intangible",
+      "title": "13. 무형자산 (연결)",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260323001596&dcmNo=11168903&eleId=37&offset=1007987&length=215551&dtd=dart4.xsd",
+      "receipt": "20260323001596",
+      "sha256": "b98bda507c9cc544dd4e195831e4b98329da61c3b6a2e3a5e530dae0d5594438",
+      "checkedAt": "2026-11-28T13:57:11.229077+00:00",
+      "status": "원문 위치 확인"
+    },
+    {
+      "kind": "revenue",
+      "title": "23. 고객과의 계약에서 발생하는 수익 및 관련 계약자산과 계약부채 (연결)",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260323001596&dcmNo=11168903&eleId=47&offset=1521787&length=42620&dtd=dart4.xsd",
+      "receipt": "20260323001596",
+      "sha256": "9f860c271d00cb1b0f373c7953adeea841fd7df862d90526554e6b1c8a0fb5be",
+      "checkedAt": "2026-11-28T13:57:11.445099+00:00",
+      "status": "원문 위치 확인"
+    },
+    {
+      "kind": "revenue",
+      "title": "39. 주요기술이전 계약 및 수익 인식 내역 (연결)",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260323001596&dcmNo=11168903&eleId=63&offset=2838685&length=420968&dtd=dart4.xsd",
+      "receipt": "20260323001596",
+      "sha256": "cdb4afc683ca1d4341ad6884bd87aa1c99aa0921a0e3c1507e82d9f496a79ad5",
+      "checkedAt": "2026-11-28T13:57:12.426455+00:00",
+      "status": "원문 위치 확인"
+    }
+  ],
+  "20260312001236": [
+    {
+      "kind": "business",
+      "title": "4. 매출 및 수주상황",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260312001236&dcmNo=11116593&eleId=13&offset=274720&length=34676&dtd=dart4.xsd",
+      "receipt": "20260312001236",
+      "sha256": "6308ba3d403678740783f1d921af5258ca851f1c3134280a0491205725bea2e8",
+      "checkedAt": "2026-11-28T13:57:13.296619+00:00",
+      "status": "원문 위치 확인"
+    },
+    {
+      "kind": "revenue",
+      "title": "11. 고객과의 계약과 관련된 자산과 부채 (연결)",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260312001236&dcmNo=11116593&eleId=35&offset=2026365&length=50631&dtd=dart4.xsd",
+      "receipt": "20260312001236",
+      "sha256": "7031e7de30d6ec84e5ffed7f59b5aef8b6944d8dd5c830fb5639e6142b7f8603",
+      "checkedAt": "2026-11-28T13:57:13.592105+00:00",
+      "status": "원문 위치 확인"
+    },
+    {
+      "kind": "inventory",
+      "title": "13. 재고자산 (연결)",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260312001236&dcmNo=11116593&eleId=37&offset=2154532&length=29462&dtd=dart4.xsd",
+      "receipt": "20260312001236",
+      "sha256": "e399b1e76cecb230e6d7401375b6c84cfbc456ebad12dc377b5d06cb23479118",
+      "checkedAt": "2026-11-28T13:57:13.939282+00:00",
+      "status": "원문 위치 확인"
+    },
+    {
+      "kind": "intangible",
+      "title": "17. 무형자산 (연결)",
+      "url": "https://dart.fss.or.kr/report/viewer.do?rcpNo=20260312001236&dcmNo=11116593&eleId=41&offset=2511873&length=728527&dtd=dart4.xsd",
+      "receipt": "20260312001236",
+      "sha256": "b1c6496402b8b69356b1fb787bd9dd97646cba1267480c4737a0f0dc3aef429f",
+      "checkedAt": "2026-11-28T13:57:14.445639+00:00",
+      "status": "원문 위치 확인"
+    }
+  ]
+}

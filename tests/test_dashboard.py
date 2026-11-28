@@ -1,4 +1,5 @@
 import io
+import json
 from decimal import Decimal
 import tempfile
 import unittest
@@ -39,12 +40,27 @@ class DashboardTests(unittest.TestCase):
                     pbc = pd.read_csv(downloads / f"{prefix}_pbc.csv",
                                       encoding="utf-8-sig")
                     self.assertEqual(len(risk), len(company["risk"]))
+                    self.assertEqual(len(company["auditReviews"]), len(risk))
+                    exported_reviews = json.loads(
+                        (downloads / f"{prefix}_audit_review.json").read_text(
+                            encoding="utf-8"))
+                    self.assertEqual(exported_reviews, company["auditReviews"])
+                    for review in company["auditReviews"]:
+                        self.assertEqual(review["receipt"], company["receipt"])
+                        self.assertEqual(review["rawSha256"], company["rawSha256"])
+                        self.assertTrue(review["sections"])
+                        self.assertTrue(review["evidence"])
+                        self.assertEqual(review["causeStatus"], "원인 판단 대기")
                     self.assertEqual(len(pbc), len(company["pbc"]))
                     self.assertLessEqual(risk["규칙"].eq("INT-02").sum(), 1)
                     report = (downloads / f"{prefix}_report.md").read_text(
                         encoding="utf-8")
                     self.assertIn(f"탐지된 신호 수: {len(risk)}건", report)
                     self.assertIn("계산 근거·불가 이유", report)
+                    self.assertIn("검토 신호별 감사 검토 근거", report)
+                    for review in company["auditReviews"]:
+                        self.assertIn(review["issue"], report)
+                        self.assertIn(review["sections"][0]["url"], report)
                     self.assertEqual(report.count("<!-- INT02_START -->"), 1)
                     self.assertIn(company["receipt"], report)
                     self.assertEqual(len(company["rawSha256"]), 64)

@@ -11,6 +11,7 @@ from pathlib import Path
 import pandas as pd
 
 from scripts.run_int02 import process_company
+from src.audit_review import build_audit_reviews
 from src.biotech_pbc import build_biotech_pbc_report
 from src.biotech_profile import build_focus_report
 from src.biotech_risk import build_biotech_risk_report
@@ -127,13 +128,19 @@ def build_dashboard(destination):
             risk, pbc = merge_int02(company, year, business_model=model,
                                    screen_path=screen_path)
             screen = pd.read_csv(screen_path, encoding="utf-8-sig")
+            reviews = build_audit_reviews(
+                raw, risk, pbc, company=company, year=year, scope=scope,
+                raw_path=raw_path)
             save_company_report(metrics, focus, risk, pbc, model, report_path,
-                                receipt_no=receipt, metric_details=details)
+                                receipt_no=receipt, metric_details=details, audit_reviews=reviews)
             # 최종 보고서에도 원본 금액 기반 INT-02 상세를 유지한다.
             process_company(company, year, raw_path=temp_raw)
             for path in output_dir.glob("*.csv"):
                 shutil.copyfile(path, downloads / path.name)
             shutil.copyfile(report_path, downloads / report_path.name)
+            (downloads / f"{prefix}_audit_review.json").write_text(
+                json.dumps(reviews, ensure_ascii=False, indent=2, allow_nan=False),
+                encoding="utf-8")
 
         companies.append({
             "id": prefix, "name": company, "year": year, "scope": scope,
@@ -141,6 +148,7 @@ def build_dashboard(destination):
             "financials": build_financial_statements(raw, year),
             "model": model, "metrics": records(metrics)[0], "details": details,
             "focus": records(focus), "risk": records(risk), "pbc": records(pbc),
+            "auditReviews": reviews,
             "intangible": records(screen)[0], "receipt": receipt,
             "rawSha256": hashlib.sha256(raw_path.read_bytes()).hexdigest(),
             "sourceUrl": (f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={receipt}"
