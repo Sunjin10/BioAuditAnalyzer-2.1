@@ -189,6 +189,8 @@ python -m scripts.run_full_analysis --company "유한양행" --year 2025 --model
 
 ## 웹 대시보드
 
+[BioAuditAnalyzer 대시보드 열기](https://bioaudit-analyzer.rhtjswls1010.chatgpt.site) · 소유자 전용 비공개 사이트
+
 기업 선택 메뉴에서 대웅제약·셀트리온·알테오젠·유한양행의 저장된 2025년 연결 자료를 살펴볼 수 있습니다. 분석 요약, 재무지표, 검토 신호, 요청자료(PBC), 자료와 분석 기준의 5개 탭을 제공합니다. 재무지표의 계산 근거를 펼치고 요청자료를 검색할 수 있으며, 보고서와 원본 CSV를 다운로드할 수 있습니다.
 
 프로젝트 최상위 폴더에서 다음 명령으로 생성합니다.
