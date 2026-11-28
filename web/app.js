@@ -110,16 +110,14 @@ function ratioTable() {
   const rows = Object.keys(current.metrics).filter(key => !metadata.has(key)).map(key => {
     const cells = current.financials.ratios.map(period => {
       const value = period.values[key];
-      return `<td class="value">${value == null ? "계산 불가" : number(value)}
-        <details><summary>${value == null ? "이유" : "산식"}</summary>
-        <p>${escapeHtml(period.details[key] ?? "계산 근거 미제공")}</p></details></td>`;
+      return `<td class="value">${value == null ? "계산 불가" : number(value)}</td>`;
     }).join("");
     return `<tr><th scope="row">${escapeHtml(key)}</th>${cells}</tr>`;
   }).join("");
   return panel("주요 비율", `<div class="table-scroll"><table class="rows financial-table">
     <thead><tr><th>항목</th>${current.financials.years.map(year => `<th>${year}</th>`).join("")}</tr></thead>
     <tbody>${rows}</tbody></table></div>
-    <p class="rule-note">각 연도의 저장된 비교금액으로 계산합니다. 전기·전전기 잔액이 부족하면 해당 비율을 계산 불가로 표시합니다. 산식의 입력 금액은 원 단위입니다.</p>`);
+    <p class="rule-note">각 연도의 저장된 비교금액으로 계산합니다. 전기·전전기 잔액이 부족하면 해당 비율을 계산 불가로 표시합니다.</p>`);
 }
 function metrics() {
   const controls = `<div class="financial-controls">${Object.entries(financialGroups).map(([key, label]) =>
