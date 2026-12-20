@@ -4,19 +4,11 @@ from decimal import Decimal
 import pandas as pd
 
 from src.intangible_accounts import METRIC
-from src.intangible_change import (
-    analyze_intangible_change,
-    EOK,
-)
+from src.intangible_change import analyze_intangible_change
+from src.rule_evaluation import EOK, status
 
 START = "<!-- INT02_START -->"
 END = "<!-- INT02_END -->"
-
-
-def status(signal):
-    if signal is None:
-        return "계산 불가"
-    return "발생" if signal else "미발생"
 
 
 def format_number(value, unit="%"):
@@ -92,6 +84,13 @@ def process_company(company, year, *, raw_path=None):
     ):
         raise ValueError(f"{company}: 기존 무형자산·영업권 비중과 불일치, 기본 분석 재실행 필요")
 
+    screen_path = export_intangible(company, year, fs_div, output_dir, prefix, result)
+    append_intangible_section(report_dir / f"{prefix}_report.md", result)
+    return screen_path
+
+
+def export_intangible(company, year, fs_div, output_dir, prefix, result):
+    ratio = result["ratio"]
     # 1. 원본 금액 기반 분석 결과 CSV
     screen = pd.DataFrame([{
         "기업": company,
@@ -160,9 +159,11 @@ def process_company(company, year, *, raw_path=None):
         encoding="utf-8-sig"
     )
 
-    # 3. 기존 Markdown 보고서에 추가
-    report_path = report_dir / f"{prefix}_report.md"
+    return screen_path
 
+
+def append_intangible_section(report_path, result):
+    ratio = result["ratio"]
     if not report_path.exists():
         raise FileNotFoundError(report_path)
 
@@ -202,10 +203,6 @@ def process_company(company, year, *, raw_path=None):
 """
 
     update_report(report_path, section)
-
-    print(f"{company}: INT-01={status(result['int01'])}, INT-02={status(result['int02'])}")
-
-    return screen_path
 
 
 def main():

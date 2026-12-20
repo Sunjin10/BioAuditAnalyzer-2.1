@@ -2,8 +2,7 @@ from decimal import Decimal
 
 from src.financial_metrics import get_amount
 from src.intangible_accounts import resolve_balance
-
-EOK = Decimal("100000000")
+from src.rule_evaluation import INT01_LIMIT, INT02_AMOUNT, INT02_RATE
 
 
 def analyze_intangible_change(raw):
@@ -33,8 +32,8 @@ def analyze_intangible_change(raw):
         "ratio": ratio,
         "change": change,
         "change_rate": change_rate,
-        "int01": None if ratio is None else ratio >= 15,
+        "int01": None if ratio is None else ratio >= INT01_LIMIT,
         "int02": None if change_rate is None else (
-            change >= 10_000_000_000 and change_rate >= 5
+            change >= INT02_AMOUNT and change_rate >= INT02_RATE
         ),
     }

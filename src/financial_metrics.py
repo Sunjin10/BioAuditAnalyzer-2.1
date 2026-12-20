@@ -122,7 +122,7 @@ def growth_rate(current, previous):
     if previous <= 0:
         return None
 
-    return (current / previous - 1) * 100
+    return (current - previous) * 100 / previous
 
 
 def to_eok(amount):
