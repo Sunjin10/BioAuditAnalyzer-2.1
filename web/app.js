@@ -114,7 +114,7 @@ function overview() {
     ${panel("사업의 개요", `<p class="business-summary">${escapeHtml(current.business.summary)}</p>
       <p class="business-source"><a href="${escapeHtml(current.business.sourceUrl)}" target="_blank" rel="noopener">${escapeHtml(current.business.sourceLabel)} ↗</a></p>`)}
     ${current.manualCase ? panel("재고자산과 무형자산·영업권",
-      '<p>재고회전율 하락과 무형자산 순증가의 산출 근거, 공시 확인 범위 및 후속 검토사항</p>',
+      '<p>연결 주석 8·14의 재고 증가 기여도, 개발비 변동과 엔블로 중국 임상 손상차손 대사</p>',
       `<a class="link-button" href="${escapeHtml(current.manualCase)}">수동 상세 분석 보기 →</a>`) : ""}
     <div class="grid2">${panel("우선 확인할 검토 신호", renderSignals(current.risk.slice(0, 2)),
       '<button class="link-button" data-go="risk">전체 보기 →</button>')}

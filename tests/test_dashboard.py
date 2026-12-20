@@ -29,7 +29,8 @@ class DashboardTests(unittest.TestCase):
                         soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
                         links = {unquote(a["href"]) for a in soup.select("a[href]")}
                         self.assertIn(f"./#{prefix}/overview", links)
-                        for name in ("inventory_notes", "intangibles_notes", "raw", "rule_evaluations"):
+                        for name in ("inventory_notes", "intangibles_notes", "development_notes",
+                                     "raw", "rule_evaluations"):
                             filename = f"{prefix}_{name}.csv"
                             self.assertIn(f"./downloads/{filename}", links)
                             self.assertTrue((downloads / filename).is_file())

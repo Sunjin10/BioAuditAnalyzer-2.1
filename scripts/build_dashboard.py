@@ -88,7 +88,7 @@ def publish_daewoong_case(destination, prefix, receipt, raw_sha):
 
     case = ROOT / "docs" / "case_study_daewoong_2025.md"
     markdown = case.read_text(encoding="utf-8")
-    for name in ("inventory", "intangibles"):
+    for name in ("inventory", "intangibles", "development"):
         filename = f"{prefix}_{name}_notes.csv"
         shutil.copyfile(ROOT / "outputs" / filename, destination / "downloads" / filename)
     render = mistune.create_markdown(escape=True, plugins=["table"])
