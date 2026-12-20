@@ -23,7 +23,7 @@
 
 위 결과만으로 회계오류나 감사위험 확정 불가. PBC는 추가 확인을 위한 요청자료 예시로, 실제 수령한 감사증거가 아님
 
-재고자산 상세 분석은 [대웅제약 2025년 재무분석 사례](docs/case_study_daewoong_2025.md) 참조
+[대웅제약 2025년 연결 공시 수동 분석](docs/case_study_daewoong_2025.md) · 재고회전율 하락 원인 분해, 무형자산·영업권 순증가 대사 및 주석 확인 범위
 
 
 ## 2. 주요 기능
@@ -201,7 +201,7 @@ python -m scripts.run_full_analysis --company "유한양행" --year 2025 --model
 
 - [유한양행 2025년 재무분석 사례](docs/case_study_yuhan_2025.md)
 - [알테오젠 2025년 재무분석 사례](docs/case_study_alteogen_2025.md)
-- [대웅제약 2025년 재무분석 사례](docs/case_study_daewoong_2025.md)
+- [대웅제약 2025년 재고자산·무형자산 분석](docs/case_study_daewoong_2025.md) · [재고 구성 대사표](outputs/대웅제약_2025_CFS_inventory_notes.csv) · [무형자산 변동 대사표](outputs/대웅제약_2025_CFS_intangibles_notes.csv)
 
 ## 웹 대시보드
 

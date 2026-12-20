@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+import mistune
 import pandas as pd
 
 from scripts.company_analysis import MODELS, analyze_company
@@ -78,6 +79,35 @@ def build_financial_statements(raw, year):
     return {"years": [value for value, _ in periods],
             "groups": statements, "ratios": ratios}
 
+
+def publish_daewoong_case(destination, prefix, receipt, raw_sha):
+    """수동 검토에 사용한 연결 공시와 원본 파일이 모두 일치할 때만 게시"""
+    if (prefix != "대웅제약_2025_CFS" or receipt != "20260318001528"
+            or raw_sha != "60395d259eebe0a61852e3e6343248779b855b509c75f58bd01e65cde2a60620"):
+        return None
+
+    case = ROOT / "docs" / "case_study_daewoong_2025.md"
+    markdown = case.read_text(encoding="utf-8")
+    for name in ("inventory", "intangibles"):
+        filename = f"{prefix}_{name}_notes.csv"
+        shutil.copyfile(ROOT / "outputs" / filename, destination / "downloads" / filename)
+    render = mistune.create_markdown(escape=True, plugins=["table"])
+    body = render(markdown.replace("](../outputs/", "](./downloads/"))
+    filename = "daewoong-2025.html"
+    html = f"""<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>대웅제약 2025년 연결 공시 분석 · BioAuditAnalyzer</title>
+<link rel="stylesheet" href="./style.css"></head>
+<body><main class="case-study">
+<a href="./#{prefix}/overview">← 대웅제약 분석 요약</a>
+<article>{body}</article>
+</main></body></html>
+"""
+    (destination / filename).write_text(html, encoding="utf-8")
+    return filename
+
+
 def build_dashboard(destination):
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
@@ -103,6 +133,7 @@ def build_dashboard(destination):
             json.dumps(result["reviews"], ensure_ascii=False, indent=2, allow_nan=False),
             encoding="utf-8")
 
+        raw_sha = hashlib.sha256(raw_path.read_bytes()).hexdigest()
         companies.append({
             "id": prefix, "name": company, "year": year, "scope": scope,
             "business": content["businesses"][company],
@@ -111,7 +142,8 @@ def build_dashboard(destination):
             "focus": records(result["focus"]), "risk": records(result["risk"]), "pbc": records(result["pbc"]),
             "auditReviews": result["reviews"], "evaluations": records(result["evaluations"]),
             "intangible": records(result["screen"])[0], "receipt": receipt,
-            "rawSha256": hashlib.sha256(raw_path.read_bytes()).hexdigest(),
+            "rawSha256": raw_sha,
+            "manualCase": publish_daewoong_case(destination, prefix, receipt, raw_sha),
             "sourceUrl": (f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={receipt}"
                           if receipt else None),
         })

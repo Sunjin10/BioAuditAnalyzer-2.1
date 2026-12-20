@@ -16,3 +16,13 @@
 .evaluations{min-width:760px}
 .evaluations th,.evaluations .badge{white-space:nowrap}
 .evaluations td:last-child{min-width:120px;overflow-wrap:anywhere}
+.case-study{max-width:1060px;margin:auto;padding:clamp(16px,4vw,46px)}
+.case-study article{margin:18px 0;background:white;padding:clamp(18px,4vw,48px);border:1px solid var(--line);border-radius:12px;line-height:1.85;overflow-wrap:anywhere}
+.case-study h1{font-size:clamp(23px,3vw,31px);line-height:1.4;color:var(--navy)}
+.case-study h2{margin:2em 0 .75em;border-top:1px solid var(--line);padding-top:1.2em}
+.case-study h3,.case-study p{margin:1em 0}
+.case-study table{display:block;overflow-x:auto;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.case-study th,.case-study td{padding:9px 13px;border-bottom:1px solid var(--line);min-width:7em}
+.case-study th{background:var(--bg);white-space:nowrap}
+.case-study td[style*="right"]{white-space:nowrap}
+.case-study blockquote{margin:1.5em 0;padding:1px 18px;background:#f0f6ff;border-left:3px solid var(--blue)}

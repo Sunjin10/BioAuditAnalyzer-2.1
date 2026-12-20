@@ -5,8 +5,10 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from urllib.parse import unquote
 
 import pandas as pd
+from bs4 import BeautifulSoup
 
 from scripts.build_dashboard import ROOT, build_dashboard, build_financial_statements
 from src.financial_metrics import calculate_metrics
@@ -22,6 +24,17 @@ class DashboardTests(unittest.TestCase):
                 prefix = company["id"]
                 with self.subTest(company=prefix):
                     downloads = destination / "downloads"
+                    if prefix == "대웅제약_2025_CFS":
+                        page = destination / company["manualCase"]
+                        soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+                        links = {unquote(a["href"]) for a in soup.select("a[href]")}
+                        self.assertIn(f"./#{prefix}/overview", links)
+                        for name in ("inventory_notes", "intangibles_notes", "raw", "rule_evaluations"):
+                            filename = f"{prefix}_{name}.csv"
+                            self.assertIn(f"./downloads/{filename}", links)
+                            self.assertTrue((downloads / filename).is_file())
+                    else:
+                        self.assertIsNone(company["manualCase"])
                     raw = pd.read_csv(downloads / f"{prefix}_raw.csv",
                                       dtype=str, keep_default_na=False,
                                       encoding="utf-8-sig")

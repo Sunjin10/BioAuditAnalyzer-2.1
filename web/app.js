@@ -113,6 +113,9 @@ function overview() {
     <p class="kpi-note">관련 요청자료 ${current.pbc.length}건</p></article></div>
     ${panel("사업의 개요", `<p class="business-summary">${escapeHtml(current.business.summary)}</p>
       <p class="business-source"><a href="${escapeHtml(current.business.sourceUrl)}" target="_blank" rel="noopener">${escapeHtml(current.business.sourceLabel)} ↗</a></p>`)}
+    ${current.manualCase ? panel("재고자산과 무형자산·영업권",
+      '<p>재고회전율 하락과 무형자산 순증가의 산출 근거, 공시 확인 범위 및 후속 검토사항</p>',
+      `<a class="link-button" href="${escapeHtml(current.manualCase)}">수동 상세 분석 보기 →</a>`) : ""}
     <div class="grid2">${panel("우선 확인할 검토 신호", renderSignals(current.risk.slice(0, 2)),
       '<button class="link-button" data-go="risk">전체 보기 →</button>')}
     ${panel("매출과 재고의 변화", bars + '<p class="rule-note">전년 대비 증감률 · 막대 길이는 증감률의 절댓값, 부호는 증감 방향 표시</p>')}</div>
