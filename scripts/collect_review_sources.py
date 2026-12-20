@@ -1,4 +1,4 @@
-"""인증키 없이 공개 DART 보고서의 사업·주석 위치와 원문 해시를 확인한다."""
+"""인증키 없이 공개 DART 보고서의 사업·주석 위치와 원문 해시 확인"""
 import argparse
 import hashlib
 import json
@@ -54,7 +54,7 @@ def collect(destination, scratch):
                           encoding="utf-8-sig")
         receipts = set(raw["rcept_no"]) - {""}
         if len(receipts) != 1:
-            raise ValueError(f"{raw_path.name}: 접수번호를 하나로 특정할 수 없습니다.")
+            raise ValueError(f"{raw_path.name}: 단일 접수번호 식별 불가")
         receipt = receipts.pop()
         response = requests.get("https://dart.fss.or.kr/dsaf001/main.do",
                                 params={"rcpNo": receipt}, timeout=45)
@@ -71,7 +71,7 @@ def collect(destination, scratch):
             params = {key: fields[key] for key in
                       ("rcpNo", "dcmNo", "eleId", "offset", "length", "dtd")}
             if params["rcpNo"] != receipt:
-                raise ValueError("목차의 접수번호가 원본 CSV와 다릅니다.")
+                raise ValueError("목차와 원본 CSV의 접수번호 불일치")
             page = requests.get("https://dart.fss.or.kr/report/viewer.do",
                                 params=params, timeout=45)
             page.raise_for_status()
@@ -81,7 +81,7 @@ def collect(destination, scratch):
             normalized = "\n".join(text.parts)
             heading = re.sub(r"\s*\(연결\)$", "", fields["text"])
             if heading not in normalized:
-                raise ValueError(f"{fields['text']}: 요청한 원문 구역을 확인하지 못했습니다.")
+                raise ValueError(f"{fields['text']}: 요청한 원문 구역 확인 실패")
             sha = hashlib.sha256(page.content).hexdigest()
             filename = f"{receipt}_{fields['eleId']}.txt"
             (scratch / filename).write_text(normalized, encoding="utf-8")

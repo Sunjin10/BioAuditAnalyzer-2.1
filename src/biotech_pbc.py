@@ -75,7 +75,7 @@ def build_biotech_pbc_report(
     risk_df,
     business_model="unknown"
 ):
-    """공통 PBC와 사업모델별 추가 PBC를 연결한다."""
+    """공통 PBC와 사업모델별 추가 PBC 연결"""
 
     valid_models = {
         "unknown", "license", "manufacturing", "mixed"

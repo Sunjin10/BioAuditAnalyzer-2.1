@@ -62,7 +62,7 @@ ACCOUNT_MAP = {
 
 
 def parse_amount(value):
-    """금액 문자열을 정수로 변환한다."""
+    """금액 문자열을 정수로 변환"""
     if pd.isna(value):
         return None
 
@@ -79,7 +79,7 @@ def parse_amount(value):
 
 
 def get_account_row(fs, account):
-    """금액 계산과 출처 추적에서 동일한 계정 선택 규칙을 사용한다."""
+    """금액 계산과 출처 추적에 동일한 계정 선택 규칙 적용"""
     statements, ids, names = ACCOUNT_MAP[account]
 
     for statement in statements:
@@ -94,7 +94,7 @@ def get_account_row(fs, account):
 
         if len(rows) > 1:
             raise ValueError(
-                f"{account}: 계정이 중복되었습니다. 원문 확인 필요"
+                f"{account}: 계정 중복으로 원문 확인 필요"
             )
 
         if len(rows) == 1:
@@ -104,13 +104,13 @@ def get_account_row(fs, account):
 
 
 def get_amount(fs, account, period):
-    """표준계정 ID를 우선 검색하고 금액을 가져온다."""
+    """표준계정 ID 우선 검색 후 금액 조회"""
     row = get_account_row(fs, account)
     return None if row is None else parse_amount(row.get(period))
 
 
 def safe_ratio(numerator, denominator, multiplier=1):
-    """분모가 유효할 때만 비율을 계산한다."""
+    """분모가 유효할 때만 비율 계산"""
     if numerator is None or denominator is None:
         return None
 
@@ -121,7 +121,7 @@ def safe_ratio(numerator, denominator, multiplier=1):
 
 
 def growth_rate(current, previous):
-    """전년 대비 증가율 계산."""
+    """전년 대비 증가율 계산"""
     if current is None or previous is None:
         return None
 
@@ -132,7 +132,7 @@ def growth_rate(current, previous):
 
 
 def to_eok(amount):
-    """원 단위 금액을 억 원으로 변환."""
+    """원 단위 금액을 억 원으로 변환"""
     return None if amount is None else amount / 100_000_000
 
 
@@ -148,7 +148,7 @@ def average_inventory(first, last):
 
 def describe_calculation(inputs, expression, *, denominator=None,
                          nonnegative=()):
-    """계산에 사용한 원 단위 금액이나 계산을 막은 이유를 표시한다."""
+    """계산에 사용한 원 단위 금액 또는 계산 불가 사유 표시"""
     missing = [name for name, value in inputs.items() if value is None]
     if missing:
         return " · ".join(missing) + " 금액 없음"
@@ -167,7 +167,7 @@ def describe_calculation(inputs, expression, *, denominator=None,
 
 
 def calculate_metrics(fs, company, year, fs_div, *, with_details=False):
-    """재무지표를 계산하고 요청 시 지표별 계산 설명을 함께 반환한다."""
+    """재무지표 계산 후 요청 시 지표별 계산 설명도 반환"""
 
     # 금액 단위 확인
     if "currency" in fs.columns:
@@ -177,7 +177,7 @@ def calculate_metrics(fs, company, year, fs_div, *, with_details=False):
 
         if not currencies.issubset({"KRW", "원"}):
             raise ValueError(
-                f"금액의 표시통화·단위를 확인하세요: {currencies}"
+                f"금액 표시통화·단위 확인 필요: {currencies}"
             )
 
     # 당기 / 전기 / 전전기
@@ -256,7 +256,7 @@ def calculate_metrics(fs, company, year, fs_div, *, with_details=False):
     if not with_details:
         return metrics_df
 
-    # 값 계산과 동일한 원본 금액을 사용한다. 반올림한 보고서 값은 재사용하지 않는다.
+    # 계산에 사용한 원본 금액 적용(반올림한 보고서 값 제외)
     details = {
         "매출액(억 원)": describe_calculation(
             {"당기 매출액": revenue}, "{당기 매출액} ÷ 100,000,000"),

@@ -56,7 +56,7 @@ def main(argv=None):
     # 인증키는 코드에 저장하지 않음
     api_key = getpass("OpenDART API 키 입력: ")
 
-    print("\n기업 정보를 조회합니다.")
+    print("\n기업 정보 조회 중")
 
     corp_df = get_corp_list(api_key)
 
@@ -157,7 +157,7 @@ def main(argv=None):
     print("\n[제약·바이오 검토 신호]")
 
     if biotech_risk_df.empty:
-        print("설정한 탐지 규칙에 해당하는 신호가 없습니다.")
+        print("설정한 탐지 규칙에 해당하는 신호 없음")
     else:
         print(biotech_risk_df.to_string(index=False))
 

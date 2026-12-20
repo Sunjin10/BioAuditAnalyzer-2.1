@@ -21,7 +21,7 @@ function panel(title, body, action = "") {
   return `<section class="panel"><div class="panelhead"><h2>${title}</h2>${action}</div>${body}</section>`;
 }
 function renderSignals(signals, detailed = false) {
-  if (!signals.length) return '<p class="empty">설정한 규칙에 해당하는 검토 신호가 없습니다.</p>';
+  if (!signals.length) return '<p class="empty">설정한 규칙에 해당하는 검토 신호 없음</p>';
   return signals.map(row => `<article class="signal">${badge(row["규칙"], "blue")} ${badge(row["검토우선순위"], "amber")}
     <h3>${escapeHtml(row["검토 신호"])}</h3><p>${escapeHtml(row["근거"])}</p>
     <p class="standard-label">관련 회계기준 · ${escapeHtml(row["관련 기준"])}</p>
@@ -37,7 +37,7 @@ function standardDetails(rule) {
         <p>${escapeHtml(item.summary)}</p><p>확인할 내용 · ${escapeHtml(item.check)}</p>
         <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener">IFRS Foundation 기준 안내 ↗</a></div>`;
     }).join("")}
-    <p class="small">학습용 요약이며, 개별 거래의 적용 여부는 계약과 주석을 확인합니다.</p></details>`;
+    <p class="small">학습용 요약 · 개별 거래에 적용하기 전 계약과 주석 확인 필요</p></details>`;
 }
 function formatRawAmount(value) {
   const text = String(value ?? "").trim();
@@ -58,7 +58,7 @@ function reviewDetails(rule) {
     <span class="small"> · ${escapeHtml(section.status)}</span>
     ${section.observation ? `<p>${escapeHtml(section.observation.summary)}</p>
       <span class="small">${escapeHtml(section.observation.status)} · ${escapeHtml(section.observation.reviewedOn)}</span>`
-      : '<p class="small">구역의 위치를 확인했습니다. 내용 해석은 추가 검토가 필요합니다.</p>'}
+      : '<p class="small">구역 위치 확인 완료 · 내용 해석은 추가 검토 필요</p>'}
     </article>`).join("");
   const evidence = review.evidence.map(item => `<li><strong>${escapeHtml(item["요청자료"])}</strong>
     <p>${escapeHtml(item["검증목적"])}</p>
@@ -87,7 +87,7 @@ function reviewDetails(rule) {
     <section class="review-block"><h4>3. 추가 확인할 증빙</h4>
       <ul class="review-evidence">${evidence || "<li>거래별 증빙 요청사항 확인 필요</li>"}</ul></section>
     <section class="review-block"><h4>4. 가능한 대안적 설명 · 가설</h4>
-      <p class="small">아래 설명은 원인 후보입니다. 자료를 대사해 지지·반대 증거를 함께 확인합니다.</p>
+      <p class="small">아래 설명은 원인에 대한 가설로, 자료 대사를 통해 지지 증거와 반대 증거를 함께 확인</p>
       ${alternatives}</section>
     </details>`;
 }
@@ -115,10 +115,10 @@ function overview() {
       <p class="business-source"><a href="${escapeHtml(current.business.sourceUrl)}" target="_blank" rel="noopener">${escapeHtml(current.business.sourceLabel)} ↗</a></p>`)}
     <div class="grid2">${panel("우선 확인할 검토 신호", renderSignals(current.risk.slice(0, 2)),
       '<button class="link-button" data-go="risk">전체 보기 →</button>')}
-    ${panel("매출과 재고의 변화", bars + '<p class="rule-note">전년 대비 증감률 · 막대는 변화의 절댓값 크기이며, 방향은 표시된 부호로 확인합니다.</p>')}</div>
+    ${panel("매출과 재고의 변화", bars + '<p class="rule-note">전년 대비 증감률 · 막대 길이는 증감률의 절댓값, 부호는 증감 방향 표시</p>')}</div>
     ${panel("사업모델별 검토항목", `<div class="table-scroll"><table class="rows"><thead><tr><th>검토항목</th><th>계산 상태</th><th>확인할 내용</th></tr></thead><tbody>${focusRows}</tbody></table></div>`,
       '<button class="link-button" data-go="metrics">재무제표 보기 →</button>')}
-    <p class="notice">검토 신호는 학습용 임계값에 따른 선별 결과입니다. 계약조건과 주석, 회사의 상세자료를 확인해 판단해야 합니다.</p>`;
+    <p class="notice">검토 신호는 학습용 임계값에 따른 선별 결과로, 계약조건과 주석, 회사 상세자료 확인 후 판단 필요</p>`;
 }
 function statementValue(value, unit, rowUnit) {
   if (value == null) return "미확인";
@@ -134,7 +134,7 @@ function trendChart(row, years) {
   const values = years.map(year => row.values[year] == null
     ? null : Number(row.values[year]) / divisor);
   const available = values.filter(value => value !== null);
-  if (!available.length) return '<p class="empty">이 항목은 그래프에 표시할 금액이 없습니다.</p>';
+  if (!available.length) return '<p class="empty">그래프에 표시할 금액 없음</p>';
   const high = Math.max(0, ...available) || 1;
   const low = Math.min(0, ...available);
   const y = value => 32 + (high - value) / (high - low) * 110;
@@ -169,7 +169,7 @@ function ratioTable() {
   return panel("주요 비율", `<div class="table-scroll"><table class="rows financial-table">
     <thead><tr><th>항목</th>${current.financials.years.map(year => `<th>${year}</th>`).join("")}</tr></thead>
     <tbody>${rows}</tbody></table></div>
-    <p class="rule-note">각 연도의 저장된 비교금액으로 계산합니다. 전기·전전기 잔액이 부족하면 해당 비율을 계산 불가로 표시합니다.</p>`);
+    <p class="rule-note">연도별로 저장된 비교금액을 사용해 계산하며 전기·전전기 잔액 부족 시 해당 비율은 계산 불가로 표시</p>`);
 }
 function metrics() {
   const controls = `<div class="financial-controls">${Object.entries(financialGroups).map(([key, label]) =>
@@ -195,7 +195,7 @@ function metrics() {
     return position < 0 ? headlineIds.length : position;
   };
   const rows = [...statement.rows].sort((first, second) => rank(first) - rank(second));
-  if (!rows.length) return controls + panel(financialGroups[financialGroup], '<p class="empty">저장된 계정이 없습니다.</p>');
+  if (!rows.length) return controls + panel(financialGroups[financialGroup], '<p class="empty">저장된 계정 없음</p>');
   const primaryIds = {income: "ifrs-full_Revenue", balance: "ifrs-full_Assets",
     cash: "ifrs-full_CashFlowsFromUsedInOperatingActivities"};
   const selected = rows.find(row => row.id === trendId) ??
@@ -210,8 +210,8 @@ function metrics() {
     <caption>${escapeHtml(current.name)} · ${financialGroups[financialGroup]} · ${financialUnit} (주당이익은 원/주)</caption>
     <thead><tr><th>항목</th>${years.map(year => `<th>${year}${financialGroup === "balance" ? "년 말" : "년"}</th>`).join("")}</tr></thead>
     <tbody>${tableRows}</tbody></table></div>
-    <p class="rule-note">${current.year}년 보고서의 당기·전기·전전기 비교표시 금액입니다. 본표 종류는 ${statement.statement}이며,
-    주요 합계항목을 먼저 표시합니다. 계정명을 누르면 그래프가 바뀝니다. 미확인은 0과 구분합니다. 기간별 연결 범위·재작성 여부는 공시 원문에서 확인하세요.</p>
+    <p class="rule-note">${current.year}년 보고서의 당기·전기·전전기 비교표시 금액 · 본표 유형: ${statement.statement}
+    <br>주요 합계항목 우선 표시 · 계정명 선택 시 그래프 변경 · 미확인과 0 구분 · 기간별 연결 범위와 재작성 여부는 공시 원문에서 확인</p>
     <div class="downloads">${current.sourceUrl ? `<a href="${escapeHtml(current.sourceUrl)}" target="_blank" rel="noopener">공시 원문 ↗</a>` : ""}
     <a href="${download("_raw.csv")}" download>원본 CSV ↓</a>
     <a href="${download("_metrics.csv")}" download>계산 지표 CSV ↓</a></div>`,
@@ -228,11 +228,11 @@ function risk() {
     <tr><td>증가액</td><td class="value">${number(Number(s["증감액(원)"])/1e8)}억 원</td></tr>
     <tr><td>증가율</td><td class="value">${number(s["증감률(%)"])}${s["증감률(%)"] == null ? "" : "%"}</td></tr>
     <tr><td>INT-02</td><td>${badge(s["INT-02"], s["INT-02"] === "발생" ? "amber" : "teal")}</td></tr>
-    </tbody></table><p class="rule-note">INT-02는 증가액 100억 원 이상이며 증가율 5% 이상일 때 발생합니다. 취득·내부개발·사업결합 등의 증가 원인을 별도로 확인합니다.</p>`)}</div>
-    <div class="notice">지표가 계산 불가이면 해당 규칙의 신호가 생략될 수 있습니다. 재무제표의 주요 비율에서 계산 상태를 함께 확인하세요.</div>`;
+    </tbody></table><p class="rule-note">INT-02는 증가액 100억 원 이상, 증가율 5% 이상을 모두 충족할 때 발생. 취득·내부개발·사업결합 등 증가 원인 별도 확인</p>`)}</div>
+    <div class="notice">지표 계산 불가 시 해당 규칙의 신호가 생략될 수 있어 재무제표의 주요 비율에서 계산 상태 확인 필요</div>`;
 }
 function pbc() {
-  return panel("후속 확인을 위한 요청자료", `<p class="small">탐지된 규칙과 사업모델에 연결된 요청자료입니다. 실제 수령 여부는 별도 확인이 필요합니다.</p>
+  return panel("후속 확인을 위한 요청자료", `<p class="small">탐지된 규칙과 사업모델에 연결된 요청자료로, 실제 수령 여부는 별도 확인 필요</p>
     <div id="pbcList"></div>`, '<input id="pbcSearch" class="search" type="search" placeholder="요청자료 또는 규칙 검색" aria-label="요청자료 검색">');
 }
 function filterPbc(query = "") {
@@ -242,7 +242,7 @@ function filterPbc(query = "") {
     <h3>${escapeHtml(row["요청자료"])}</h3><p>${escapeHtml(row["검증목적"])}</p>
     <details><summary>검증절차와 적용조건</summary><p>검증절차 · ${escapeHtml(row["검증절차"])}</p>
     <p>적용조건 · ${escapeHtml(row["적용조건"])}</p><p>감사주장 · ${escapeHtml(row["감사주장"])}</p></details></article>`).join("")
-    : '<p class="empty">해당하는 요청자료가 없습니다.</p>';
+    : '<p class="empty">해당 요청자료 없음</p>';
 }
 function source() {
   return panel("검토 기준", `<div class="table-scroll"><table class="rows"><thead><tr><th>규칙</th><th>학습용 탐지 조건</th></tr></thead><tbody>
@@ -251,7 +251,7 @@ function source() {
     <tr><td>INV-02</td><td>재고회전율 전년 대비 5% 이상 하락</td></tr>
     <tr><td>INT-01</td><td>무형자산·영업권 비중 15% 이상</td></tr>
     <tr><td>INT-02</td><td>증가액 100억 원 이상이며 증가율 5% 이상</td></tr></tbody></table></div>
-    <p class="rule-note">학습용 선별 기준입니다. 공식 회계·감사기준의 위험 판정 임계값과 구분하며, 개별 거래의 계약조건과 주석을 확인해 검토합니다.</p>`);
+    <p class="rule-note">학습용 선별 기준으로, 회계·감사기준의 공식 위험 판정 임계값이 아님. 개별 거래의 계약조건과 주석 확인 필요</p>`);
 }
 function render() {
   const [encodedId, view] = location.hash.slice(1).split("/");
@@ -319,5 +319,5 @@ try {
   window.addEventListener("hashchange", render);
   render();
 } catch {
-  $("#loading").textContent = "분석 자료를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.";
+  $("#loading").textContent = "분석 자료 불러오기 실패 · 잠시 후 새로고침 필요";
 }

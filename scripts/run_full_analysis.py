@@ -70,7 +70,7 @@ def main():
         screen_path=screen_path
     )
 
-    # 최종 INT-02 병합 결과로 보고서와 감사 검토 근거를 함께 갱신한다.
+    # 최종 INT-02 병합 결과로 보고서와 감사 검토 근거 갱신
     raw = pd.read_csv(raw_path, dtype=str, keep_default_na=False, encoding="utf-8-sig")
     scope = raw_path.stem.split("_")[-2]
     metrics, details = calculate_metrics(raw, company, args.year, scope,

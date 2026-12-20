@@ -1,4 +1,4 @@
-"""검토 신호를 원본 계정, 확인한 공시 구역, 감사 질문과 증빙에 연결한다."""
+"""검토 신호를 원본 계정, 확인한 공시 구역, 감사 질문과 증빙에 연결"""
 import hashlib
 import json
 from pathlib import Path
@@ -80,28 +80,28 @@ def build_audit_reviews(raw, risk, pbc, *, company, year, scope,
         sources = saved_sources if sources is None else sources
         observations = saved_observations if observations is None else observations
     if scope not in ("CFS", "OFS"):
-        raise ValueError("재무제표 기준은 CFS 또는 OFS여야 합니다.")
+        raise ValueError("재무제표 기준은 CFS 또는 OFS만 허용")
     if "bsns_year" in raw:
         years = set(raw["bsns_year"].dropna().astype(str)) - {""}
         if years and years != {str(year)}:
-            raise ValueError("원본 자료와 분석 사업연도가 다릅니다.")
+            raise ValueError("원본 자료와 분석 사업연도 불일치")
     receipts = set()
     if "rcept_no" in raw:
         receipts = set(raw["rcept_no"].dropna().astype(str)) - {""}
     if len(receipts) > 1:
-        raise ValueError("원본 자료에 여러 접수번호가 포함돼 있습니다.")
+        raise ValueError("원본 자료에 여러 접수번호 포함")
     receipt = next(iter(receipts), None)
     raw_sha = hashlib.sha256(Path(raw_path).read_bytes()).hexdigest() if raw_path else None
     reviews = []
     for signal in risk.to_dict("records"):
         rule = signal["규칙"]
         if rule not in RULE_ACCOUNTS:
-            raise ValueError(f"{rule}: 감사 검토 연결 정의가 없습니다.")
+            raise ValueError(f"{rule}: 감사 검토 연결 정의 없음")
         inputs = []
         for account, periods in RULE_ACCOUNTS[rule].items():
             row = get_account_row(raw, account)
             if row is None:
-                raise ValueError(f"{rule}: 신호 산출 계정 {account}의 출처를 확인할 수 없습니다.")
+                raise ValueError(f"{rule}: 신호 산출 계정 {account}의 출처 확인 불가")
             inputs.append({
                 "account": account, "accountName": row["account_nm"],
                 "accountId": row["account_id"], "statement": row["sj_div"],
@@ -112,10 +112,10 @@ def build_audit_reviews(raw, risk, pbc, *, company, year, scope,
                             "value": str(row.get(field, ""))} for field in periods],
             })
         linked_sections = []
-        # 현재 확인한 주석은 연결 기준이다. 다른 범위에 재사용하지 않는다.
+        # 연결 기준으로 확인한 주석은 다른 범위에 재사용하지 않음
         for section in sources.get(receipt, []) if scope == "CFS" else []:
             if section["receipt"] != receipt:
-                raise ValueError("주석의 접수번호가 원본과 다릅니다.")
+                raise ValueError("주석과 원본의 접수번호 불일치")
             if section["kind"] not in RULE_KINDS[rule]:
                 continue
             item = dict(section)

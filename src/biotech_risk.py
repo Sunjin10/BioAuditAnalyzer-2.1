@@ -15,13 +15,13 @@ def build_biotech_risk_report(
     metrics_df,
     business_model="unknown"
 ):
-    """제약·바이오 재무지표의 추가 검토 신호를 생성한다."""
+    """제약·바이오 재무지표의 추가 검토 신호 생성"""
 
     if business_model not in MODEL_PRIORITY:
-        raise ValueError("지원하지 않는 사업모델입니다.")
+        raise ValueError("지원하지 않는 사업모델")
 
     if len(metrics_df) != 1:
-        raise ValueError("한 기업의 재무지표만 입력하세요.")
+        raise ValueError("한 기업의 재무지표만 입력 가능")
 
     row = metrics_df.iloc[0]
     company = row["기업"]

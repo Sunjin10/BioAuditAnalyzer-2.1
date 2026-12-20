@@ -81,7 +81,7 @@ MANUFACTURING_FOCUS = [
 
 
 def build_focus_report(metrics_df, business_model="unknown"):
-    """사업모델에 따라 중점 검토항목을 생성한다."""
+    """사업모델별 중점 검토항목 생성"""
 
     if business_model not in MODEL_NAMES:
         raise ValueError(
@@ -90,7 +90,7 @@ def build_focus_report(metrics_df, business_model="unknown"):
 
     if len(metrics_df) != 1:
         raise ValueError(
-            "한 번에 한 기업의 재무지표만 입력하세요."
+            "한 번에 한 기업의 재무지표만 입력 가능"
         )
 
     row = metrics_df.iloc[0]

@@ -1,4 +1,4 @@
-"""저장된 공시를 기존 분석 엔진으로 재계산해 웹 열람용 파일을 만든다."""
+"""저장된 공시를 기존 분석 엔진으로 재계산해 웹 열람용 파일 생성"""
 import argparse
 import hashlib
 import json
@@ -25,13 +25,13 @@ MODELS = {"알테오젠": "license", "대웅제약": "manufacturing",
 
 
 def records(frame):
-    # pandas가 계산 불가 값을 JSON null로 직렬화한다.
+    # pandas에서 계산 불가 값을 JSON null로 직렬화
     return json.loads(frame.to_json(orient="records", force_ascii=False))
 
 
 
 def build_financial_statements(raw, year):
-    """2025 보고서의 비교표시 열을 연도별 본표로 제공한다."""
+    """2025년 보고서의 비교표시 열을 연도별 본표로 제공"""
     periods = [(year - 2, "bfefrmtrm_amount"),
                (year - 1, "frmtrm_amount"), (year, "thstrm_amount")]
     groups = {"income": ("IS", "CIS"), "balance": ("BS",), "cash": ("CF",)}
@@ -56,7 +56,7 @@ def build_financial_statements(raw, year):
                     raise ValueError(f"{row['account_nm']}: 금액 형식 확인 필요") from None
                 if not amount.is_finite():
                     raise ValueError(f"{row['account_nm']}: 유효하지 않은 금액")
-                # 원 단위 정밀도와 주당이익의 소수 자릿수를 유지한다.
+                # 원 단위 정밀도와 주당이익 소수 자릿수 유지
                 values[str(period_year)] = format(amount, "f")
             per_share = ("주당" in row["account_nm"]
                          or "PerShare" in row["account_id"])
@@ -112,7 +112,7 @@ def build_dashboard(destination):
         prefix = raw_path.stem.removesuffix("_raw")
         receipt = next((value for value in raw.get("rcept_no", []) if value), None)
 
-        # 기존 INT-02 실행기와 병합기를 사용해 웹과 명령행의 판정을 맞춘다.
+        # 기존 INT-02 실행기와 병합기로 웹과 명령행의 판정 통일
         with tempfile.TemporaryDirectory() as folder:
             output_dir = Path(folder) / "outputs"
             output_dir.mkdir()
@@ -133,7 +133,7 @@ def build_dashboard(destination):
                 raw_path=raw_path)
             save_company_report(metrics, focus, risk, pbc, model, report_path,
                                 receipt_no=receipt, metric_details=details, audit_reviews=reviews)
-            # 최종 보고서에도 원본 금액 기반 INT-02 상세를 유지한다.
+            # 최종 보고서에도 원본 금액 기반 INT-02 상세 내역 유지
             process_company(company, year, raw_path=temp_raw)
             for path in output_dir.glob("*.csv"):
                 shutil.copyfile(path, downloads / path.name)
@@ -156,7 +156,7 @@ def build_dashboard(destination):
         })
 
     if not companies:
-        raise ValueError("웹에 표시할 원본 CSV가 없습니다.")
+        raise ValueError("웹에 표시할 원본 CSV 없음")
     payload = {"builtAt": datetime.now(timezone.utc).isoformat(),
                "companies": companies, "standards": content["standards"],
                "ruleStandards": content["ruleStandards"]}
