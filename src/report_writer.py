@@ -56,7 +56,7 @@ def save_company_report(
     audit_reviews=None,
     evaluations=None
 ):
-    """기업별 재무·감사 분석 결과를 Markdown으로 저장"""
+    """기업별 재무분석 및 회계 검토 결과를 Markdown으로 저장"""
 
     if len(metrics_df) != 1:
         raise ValueError("한 기업의 분석 결과만 입력 가능")
@@ -109,8 +109,8 @@ def save_company_report(
     )
 
     pbc_table = markdown_table(
-        pbc_df,
-        ["규칙", "추천유형", "요청자료", "적용조건", "검증목적", "검증절차"]
+        pbc_df.rename(columns={"요청자료": "확인자료", "검증목적": "회계 검토 목적"}),
+        ["규칙", "추천유형", "확인자료", "적용조건", "회계 검토 목적", "검증절차"]
     )
 
     # 원본 사업보고서 추적 정보
@@ -124,7 +124,7 @@ def save_company_report(
             f"?rcpNo={receipt_no}\n"
         )
 
-    report = f"""# {company} | {year}년 재무·감사 분석 보고서
+    report = f"""# {company} | {year}년 재무분석 및 회계 검토 보고서
 
 ## 1. 분석 개요
 
@@ -145,7 +145,7 @@ def save_company_report(
 ## 4. 규칙별 평가 결과
 
 {evaluation_table}
-기준 충족 규칙만 추가 검토 신호와 PBC에 반영. 계산 불가는 회계오류나 정상 여부에 대한 판단을 의미하지 않음
+기준 충족 규칙만 추가 검토 신호와 확인자료 추천에 반영. 계산 불가는 회계오류나 정상 여부에 대한 판단을 의미하지 않음
 
 ### 추가 검토 신호
 
@@ -154,12 +154,12 @@ def save_company_report(
 
 검토 신호가 없어도 회계위험이 존재할 수 있음
 
-## 5. 추천 PBC 및 검증절차
+## 5. 확인자료 추천 및 검증절차(PBC)
 
 {pbc_table}
 추천 자료 항목 수: {len(pbc_df)}건
 
-추천 PBC는 실제로 수령하거나 검증한 감사증거가 아님
+추천 확인자료는 실제로 수령하거나 검증한 감사증거가 아님
 
 ## 6. 분석의 한계
 
@@ -185,7 +185,7 @@ def save_company_report(
 
 def audit_review_section(reviews):
     """다운로드용 보고서에도 웹과 동일한 근거·미확인 원인·증빙 포함"""
-    parts = ["\n## 검토 신호별 감사 검토 근거\n",
+    parts = ["\n## 추가 검토 신호별 회계 검토 근거\n",
              "원본 수치, 주석 확인 내용, 가능한 설명, 원인 판단 상태 구분\n"]
     for review in reviews:
         parts.extend([

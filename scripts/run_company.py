@@ -99,7 +99,7 @@ def main(argv=None):
     result = analyze_company(output_path, company["corp_name"], args.year, fs_div,
                              args.model, OUTPUT_DIR, report_path)
     for key, title in (("focus", "사업모델별 중점 검토항목"), ("evaluations", "규칙별 평가 결과"),
-                       ("risk", "추가 검토 신호"), ("pbc", "사업모델별 PBC 추천")):
+                       ("risk", "추가 검토 신호"), ("pbc", "사업모델별 확인자료 추천")):
         frame = result[key]
         print(f"\n[{title}]")
         print("해당 항목 없음" if frame.empty else frame.to_string(index=False))

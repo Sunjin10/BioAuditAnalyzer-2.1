@@ -36,6 +36,7 @@ class DashboardTests(unittest.TestCase):
                             self.assertTrue((downloads / filename).is_file())
                     else:
                         self.assertIsNone(company["manualCase"])
+                        self.assertIsNone(company["notes"])
                     raw = pd.read_csv(downloads / f"{prefix}_raw.csv",
                                       dtype=str, keep_default_na=False,
                                       encoding="utf-8-sig")
@@ -71,7 +72,7 @@ class DashboardTests(unittest.TestCase):
                         encoding="utf-8")
                     self.assertIn(f"탐지된 신호 수: {len(risk)}건", report)
                     self.assertIn("계산 근거·불가 이유", report)
-                    self.assertIn("검토 신호별 감사 검토 근거", report)
+                    self.assertIn("추가 검토 신호별 회계 검토 근거", report)
                     for review in company["auditReviews"]:
                         self.assertIn(review["issue"], report)
                         self.assertIn(review["sections"][0]["url"], report)
@@ -110,6 +111,41 @@ class DashboardTests(unittest.TestCase):
                         (downloads / f"{prefix}_raw.csv").read_bytes(),
                         (ROOT / "outputs" / f"{prefix}_raw.csv").read_bytes())
 
+
+    def test_manual_figures_reconcile_to_overview(self):
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
+            payload = build_dashboard(Path(folder))
+        reviewed, = [c for c in payload["companies"] if c["notes"] is not None]
+        self.assertEqual(reviewed["id"], "대웅제약_2025_CFS")
+        notes = reviewed["notes"]
+        previous, current = notes["periods"]
+        increase = current["inventory"] - previous["inventory"]
+        self.assertEqual(sum(r["delta"] for r in notes["changes"]), increase)
+        main = sum(r["delta"] for r in notes["changes"] if r["name"] in ("상품", "원재료"))
+        self.assertEqual(round(main * 100 / increase, 2), 71.59)
+        self.assertEqual([round(p["allowanceRate"], 2) for p in notes["periods"]], [4.64, 3.42])
+        self.assertEqual([p["projectGap"] for p in notes["periods"]], [2, -1])
+        self.assertEqual([p["costGapWon"] for p in notes["periods"]], [-24_587_320_851, 140])
+        amounts = current["development"]
+        self.assertEqual(amounts["기초"], previous["development"]["기말"])
+        self.assertEqual(sum(amounts[k] for k in ("기초", "취득", "상각", "손상")), amounts["기말"])
+        self.assertEqual(notes["trial"]["id"], "DWP16001304")
+        self.assertEqual(notes["trial"]["gross"] - notes["trial"]["loss"], notes["trial"]["net"])
+
+    def test_downloads_match_repository_exports_for_all_companies(self):
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
+            payload = build_dashboard(Path(folder))
+            for company in payload["companies"]:
+                prefix = company["id"]
+                files = list((ROOT / "outputs").glob(f"{prefix}_*.csv"))
+                files.append(ROOT / "reports" / f"{prefix}_report.md")
+                for source in files:
+                    with self.subTest(file=source.name):
+                        self.assertEqual((Path(folder) / "downloads" / source.name).read_bytes(),
+                                         source.read_bytes())
+                matched = [r for r in company["evaluations"] if r["평가 상태"] == "기준 충족"]
+                self.assertCountEqual([r["규칙"] for r in matched], [r["규칙"] for r in company["risk"]])
+                self.assertTrue(all(r["규칙"] in {m["규칙"] for m in matched} for r in company["pbc"]))
 
     def test_financial_rows_keep_missing_zero_decimal_and_exact_won(self):
         raw = pd.DataFrame([
