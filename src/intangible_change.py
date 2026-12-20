@@ -1,91 +1,40 @@
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
+
+from src.financial_metrics import get_amount
+from src.intangible_accounts import resolve_balance
 
 EOK = Decimal("100000000")
 
-INTANGIBLE_ID = "ifrs-full_IntangibleAssetsAndGoodwill"
-ASSETS_ID = "ifrs-full_Assets"
-
-
-def get_bs_amount(raw, account_id, period):
-    """재무상태표의 정확한 표준계정 ID에서 금액 추출"""
-
-    rows = raw[
-        (raw["sj_div"] == "BS") &
-        (raw["account_id"] == account_id)
-    ]
-
-    if len(rows) != 1:
-        raise ValueError(
-            f"{account_id}: 계정 검색 결과 {len(rows)}건"
-        )
-
-    text = str(rows.iloc[0][period]).strip().replace(",", "")
-
-    if text in ("", "-", "nan", "None"):
-        raise ValueError(
-            f"{account_id}: {period} 금액 없음"
-        )
-
-    try:
-        value = Decimal(text)
-    except InvalidOperation as exc:
-        raise ValueError(
-            f"{account_id}: 숫자 형식 오류 ({text})"
-        ) from exc
-
-    if not value.is_finite():
-        raise ValueError(
-            f"{account_id}: 유효하지 않은 금액"
-        )
-
-    return value
-
 
 def analyze_intangible_change(raw):
-    """INT-01과 INT-02를 원본 금액으로 계산"""
+    """당기 비중과 전기 대비 증감의 계산 가능 여부를 독립적으로 판정"""
+    now = resolve_balance(raw, "thstrm_amount")
+    prior = resolve_balance(raw, "frmtrm_amount")
+    current = now.amount
+    previous = prior.amount
+    assets = get_amount(raw, "자산총계", "thstrm_amount")
 
-    current = get_bs_amount(
-        raw, INTANGIBLE_ID, "thstrm_amount"
-    )
+    ratio = None
+    if current is not None and assets is not None and assets > 0:
+        ratio = Decimal(current) / assets * 100
 
-    previous = get_bs_amount(
-        raw, INTANGIBLE_ID, "frmtrm_amount"
-    )
-
-    assets = get_bs_amount(
-        raw, ASSETS_ID, "thstrm_amount"
-    )
-
-    if assets <= 0 or current < 0 or previous < 0:
-        raise ValueError("자산 금액 확인 필요")
-
-    ratio = current / assets * 100
-    change = current - previous
-
-    # 전기 잔액이 0이면 증가율 계산 불가
-    change_rate = (
-        change / previous * 100
-        if previous > 0
-        else None
-    )
-
-    # 기존 학습용 규칙
-    int01 = ratio >= Decimal("15")
-
-    # 신규 학습용 규칙: 100억 원 이상 & 5% 이상
-    int02 = (
-        change >= Decimal("10000000000")
-        and change_rate is not None
-        and change_rate >= Decimal("5")
-    )
+    change = change_rate = None
+    if current is not None and previous is not None:
+        change = current - previous
+        if previous > 0:
+            change_rate = Decimal(change) / previous * 100
 
     return {
         "current": current,
         "previous": previous,
+        "current_detail": now.detail,
+        "previous_detail": prior.detail,
         "assets": assets,
         "ratio": ratio,
         "change": change,
         "change_rate": change_rate,
-        "int01": int01,
-        "int02": int02,
+        "int01": None if ratio is None else ratio >= 15,
+        "int02": None if change_rate is None else (
+            change >= 10_000_000_000 and change_rate >= 5
+        ),
     }

@@ -1,6 +1,8 @@
 
 import pandas as pd
 
+from src.intangible_accounts import METRIC
+
 
 RISK_COLUMNS = [
     "기업", "규칙", "검토 신호", "근거", "관련 기준"
@@ -21,7 +23,7 @@ def detect_signals(
     inventory_growth = row["재고증가율(%)"]
     turnover_2024 = row["2024년 회전율"]
     turnover_2025 = row["2025년 회전율"]
-    intangible_ratio = row["무형자산비중(%)"]
+    intangible_ratio = row[METRIC]
 
     # INV-01: 재고 증가율이 매출 증가율보다 높음
     growth_gap = inventory_growth - revenue_growth
@@ -68,7 +70,7 @@ def detect_signals(
             "관련 기준": "K-IFRS 제1115호"
         })
 
-    # INT-01: 무형자산 비중
+    # INT-01: 무형자산·영업권 비중
     if (
         pd.notna(intangible_ratio)
         and intangible_ratio >= intangible_ratio_threshold
@@ -76,7 +78,7 @@ def detect_signals(
         signals.append({
             "기업": company,
             "규칙": "INT-01",
-            "검토 신호": "무형자산 비중이 높음",
+            "검토 신호": "무형자산·영업권 비중이 높음",
             "근거": f"총자산 대비 {intangible_ratio:.2f}%",
             "관련 기준": "K-IFRS 제1038호 / 제1036호"
         })
@@ -89,7 +91,7 @@ def build_risk_report(metrics_df):
     required = [
         "기업", "매출증가율(%)", "재고증가율(%)",
         "2024년 회전율", "2025년 회전율",
-        "무형자산비중(%)"
+        METRIC
     ]
 
     missing = set(required) - set(metrics_df.columns)

@@ -20,7 +20,7 @@ class TestAuditEngines(unittest.TestCase):
             "재고증가율(%)": 10.0,
             "2024년 회전율": 100.0,
             "2025년 회전율": 100.0,
-            "무형자산비중(%)": 10.0
+            "무형자산·영업권비중(%)": 10.0
         }
 
     def test_01_exact_thresholds(self):
@@ -29,7 +29,7 @@ class TestAuditEngines(unittest.TestCase):
         row["매출증가율(%)"] = 50.0
         row["재고증가율(%)"] = 65.0
         row["2025년 회전율"] = 95.0
-        row["무형자산비중(%)"] = 15.0
+        row["무형자산·영업권비중(%)"] = 15.0
 
         signals = detect_signals(pd.Series(row))
         rules = {signal["규칙"] for signal in signals}
@@ -45,7 +45,7 @@ class TestAuditEngines(unittest.TestCase):
         row["매출증가율(%)"] = 49.99
         row["재고증가율(%)"] = 64.98
         row["2025년 회전율"] = 95.01
-        row["무형자산비중(%)"] = 14.99
+        row["무형자산·영업권비중(%)"] = 14.99
 
         signals = detect_signals(pd.Series(row))
 

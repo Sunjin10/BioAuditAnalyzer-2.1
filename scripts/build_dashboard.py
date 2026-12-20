@@ -71,6 +71,7 @@ def build_financial_statements(raw, year):
     for period_year, field in periods:
         shifted = raw.copy()
         shifted["thstrm_amount"] = raw.get(field, pd.Series("", index=raw.index))
+        shifted["thstrm_nm"] = raw.get(field.replace("_amount", "_nm"), "")
         previous_field = {year: "frmtrm_amount",
                           year - 1: "bfefrmtrm_amount"}.get(period_year)
         shifted["frmtrm_amount"] = raw.get(

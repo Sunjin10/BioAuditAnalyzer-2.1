@@ -169,6 +169,10 @@ function ratioTable() {
   return panel("주요 비율", `<div class="table-scroll"><table class="rows financial-table">
     <thead><tr><th>항목</th>${current.financials.years.map(year => `<th>${year}</th>`).join("")}</tr></thead>
     <tbody>${rows}</tbody></table></div>
+    <details class="source-trace"><summary>무형자산·영업권 비중 산출 근거</summary>
+      ${current.financials.ratios.map(period =>
+        `<p>${period.year}년 · ${escapeHtml(period.details["무형자산·영업권비중(%)"])}</p>`).join("")}
+    </details>
     <p class="rule-note">연도별로 저장된 비교금액을 사용해 계산하며 전기·전전기 잔액 부족 시 해당 비율은 계산 불가로 표시</p>`);
 }
 function metrics() {
@@ -220,15 +224,25 @@ function metrics() {
 }
 function risk() {
   const s = current.intangible;
+  const amount = value => value == null ? "계산 불가" : number(value / 1e8) + "억 원";
+  const percent = value => value == null ? "계산 불가" : number(value) + "%";
+  const signal = rule => badge(s[rule], s[rule] === "발생" ? "amber" : s[rule] === "미발생" ? "teal" : "");
   return `<div class="grid2">${panel("추가 검토 신호", renderSignals(current.risk, true),
       `<a class="link-button" href="${download("_audit_review.json")}" download>검토 근거 저장 ↓</a>`)}
-    ${panel("무형자산·영업권 변동", `<table class="rows"><tbody>
-    <tr><td>당기 합계</td><td class="value">${number(Number(s["당기합계(원)"])/1e8)}억 원</td></tr>
-    <tr><td>전기 합계</td><td class="value">${number(Number(s["전기합계(원)"])/1e8)}억 원</td></tr>
-    <tr><td>증가액</td><td class="value">${number(Number(s["증감액(원)"])/1e8)}억 원</td></tr>
-    <tr><td>증가율</td><td class="value">${number(s["증감률(%)"])}${s["증감률(%)"] == null ? "" : "%"}</td></tr>
-    <tr><td>INT-02</td><td>${badge(s["INT-02"], s["INT-02"] === "발생" ? "amber" : "teal")}</td></tr>
-    </tbody></table><p class="rule-note">INT-02는 증가액 100억 원 이상, 증가율 5% 이상을 모두 충족할 때 발생. 취득·내부개발·사업결합 등 증가 원인 별도 확인</p>`)}</div>
+    ${panel("무형자산·영업권 분석 (INT-01·INT-02)", `<table class="rows"><tbody>
+    <tr><td>당기 합계</td><td class="value">${amount(s["당기합계(원)"])}</td></tr>
+    <tr><td>전기 합계</td><td class="value">${amount(s["전기합계(원)"])}</td></tr>
+    <tr><td>증감액</td><td class="value">${amount(s["증감액(원)"])}</td></tr>
+    <tr><td>증감률</td><td class="value">${percent(s["증감률(%)"])}</td></tr>
+    <tr><td>무형자산·영업권 비중</td><td class="value">${percent(s["총자산대비비중(%)"])}</td></tr>
+    <tr><td>INT-01</td><td>${signal("INT-01")}</td></tr>
+    <tr><td>INT-02</td><td>${signal("INT-02")}</td></tr>
+    </tbody></table>
+    <p class="rule-note">당기 산출 근거 · ${escapeHtml(s["당기 산출 근거"])}</p>
+    <p class="rule-note">전기 산출 근거 · ${escapeHtml(s["전기 산출 근거"])}</p>
+    <p class="rule-note">INT-01은 총자산 대비 무형자산·영업권 비중 15% 이상일 때 발생.
+    전기 합계가 0원이면 증감률 계산 불가.
+    INT-02는 증가액 100억 원 이상, 증가율 5% 이상을 모두 충족할 때 발생. 취득·내부개발·사업결합 등 증가 원인 별도 확인</p>`)}</div>
     <div class="notice">지표 계산 불가 시 해당 규칙의 신호가 생략될 수 있어 재무제표의 주요 비율에서 계산 상태 확인 필요</div>`;
 }
 function pbc() {
@@ -249,7 +263,7 @@ function source() {
     <tr><td>REV-01</td><td>매출 증가율 50% 이상</td></tr>
     <tr><td>INV-01</td><td>재고 증가율이 매출 증가율보다 15%p 이상 높음</td></tr>
     <tr><td>INV-02</td><td>재고회전율 전년 대비 5% 이상 하락</td></tr>
-    <tr><td>INT-01</td><td>무형자산·영업권 비중 15% 이상</td></tr>
+    <tr><td>INT-01</td><td>총자산 대비 무형자산·영업권 비중 15% 이상</td></tr>
     <tr><td>INT-02</td><td>증가액 100억 원 이상이며 증가율 5% 이상</td></tr></tbody></table></div>
     <p class="rule-note">학습용 선별 기준으로, 회계·감사기준의 공식 위험 판정 임계값이 아님. 개별 거래의 계약조건과 주석 확인 필요</p>`);
 }

@@ -1,6 +1,8 @@
 
 import pandas as pd
 
+from src.intangible_accounts import METRIC, resolve_balance
+
 
 # 표준계정 ID와 대체 계정명
 # 회사마다 표시하는 계정명이 다를 수 있으므로 ID를 우선 사용
@@ -49,14 +51,6 @@ ACCOUNT_MAP = {
         ["BS"],
         ["ifrs-full_Inventories", "ifrs_Inventories"],
         ["재고자산"]
-    ),
-    "무형자산": (
-        ["BS"],
-        [
-            "ifrs-full_IntangibleAssetsAndGoodwill",
-            "ifrs_IntangibleAssetsOtherThanGoodwill"
-        ],
-        ["무형자산"]
     )
 }
 
@@ -89,7 +83,7 @@ def get_account_row(fs, account):
         rows = base[base["account_id"].isin(ids)]
 
         # 없으면 정확한 계정명으로 재검색
-        if rows.empty:
+        if rows.empty and "account_nm" in base:
             rows = base[base["account_nm"].isin(names)]
 
         if len(rows) > 1:
@@ -208,7 +202,7 @@ def calculate_metrics(fs, company, year, fs_div, *, with_details=False):
     prev_inventory = previous("재고자산")
     old_inventory = before_previous("재고자산")
 
-    intangibles = current("무형자산")
+    balance = resolve_balance(fs, "thstrm_amount")
 
     avg_inventory = average_inventory(
         prev_inventory, inventory
@@ -247,9 +241,7 @@ def calculate_metrics(fs, company, year, fs_div, *, with_details=False):
         "전기재고자산회전율(회)": safe_ratio(
             prev_cogs, prev_avg_inventory
         ),
-        "무형자산·영업권비중(%)": safe_ratio(
-            intangibles, assets, 100
-        )
+        METRIC: safe_ratio(balance.amount, assets, 100)
     }
 
     metrics_df = pd.DataFrame([metrics])
@@ -300,10 +292,13 @@ def calculate_metrics(fs, company, year, fs_div, *, with_details=False):
             "{전기 매출원가} ÷ (({전전기 재고자산} + {전기 재고자산}) ÷ 2)",
             denominator=("전기 평균 재고자산", prev_avg_inventory),
             nonnegative=("전전기 재고자산", "전기 재고자산")),
-        "무형자산·영업권비중(%)": describe_calculation(
-            {"당기 무형자산 집계액": intangibles, "당기 자산총계": assets},
-            "{당기 무형자산 집계액} ÷ {당기 자산총계} × 100",
-            denominator=("당기 자산총계", assets))
+        METRIC: balance.detail
     }
+    if balance.amount is not None:
+        calculation = describe_calculation(
+            {"합계": balance.amount, "당기 자산총계": assets},
+            "{합계} ÷ {당기 자산총계} × 100",
+            denominator=("당기 자산총계", assets))
+        details[METRIC] += " · " + calculation
 
     return metrics_df, details
