@@ -80,7 +80,10 @@ function reviewDetails(rule) {
       <p>CSV SHA-256 · <code>${escapeHtml(review.rawSha256 ?? "미확인")}</code></p>
       ${review.inputs.map(input => `<p>${escapeHtml(input.accountName)} · <code>${escapeHtml(input.accountId)}</code></p>`).join("")}
       ${review.sections.map(section => `<p>${escapeHtml(section.title)} · 확인 ${escapeHtml(section.checkedAt)}
-      <br>원문 SHA-256 · <code>${escapeHtml(section.sha256)}</code></p>`).join("")}
+      <br>DART 원문 구간 SHA-256 · <code>${escapeHtml(section.sha256)}</code>
+      ${section.observation?.kindSnapshot ? `<br>수동 검토 자료 · <a href="${escapeHtml(section.observation.kindSnapshot.url)}" target="_blank" rel="noopener">KIND 사업보고서 ↗</a>
+      · ${escapeHtml(section.observation.kindSnapshot.filename)}
+      <br>KIND 전체 HTML SHA-256 · <code>${escapeHtml(section.observation.kindSnapshot.sha256)}</code>` : ""}</p>`).join("")}
     </details></section>
     <section class="review-block"><h4>2. 회계기준상 쟁점</h4>
       <p>${escapeHtml(review.issue)}</p>${standardDetails(rule)}</section>
@@ -113,6 +116,9 @@ function overview() {
     <p class="kpi-note">관련 요청자료 ${current.pbc.length}건</p></article></div>
     ${panel("사업의 개요", `<p class="business-summary">${escapeHtml(current.business.summary)}</p>
       <p class="business-source"><a href="${escapeHtml(current.business.sourceUrl)}" target="_blank" rel="noopener">${escapeHtml(current.business.sourceLabel)} ↗</a></p>`)}
+    ${current.manualCase ? panel("재고자산과 무형자산·영업권",
+      '<p>연결 주석 8·14의 재고 증가 기여도, 개발비 변동과 엔블로 중국 임상 손상차손 대사</p>',
+      `<a class="link-button" href="${escapeHtml(current.manualCase)}">수동 상세 분석 보기 →</a>`) : ""}
     <div class="grid2">${panel("우선 확인할 검토 신호", renderSignals(current.risk.slice(0, 2)),
       '<button class="link-button" data-go="risk">전체 보기 →</button>')}
     ${panel("매출과 재고의 변화", bars + '<p class="rule-note">전년 대비 증감률 · 막대 길이는 증감률의 절댓값, 부호는 증감 방향 표시</p>')}</div>
