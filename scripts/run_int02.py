@@ -3,6 +3,7 @@ from pathlib import Path
 from decimal import Decimal
 import pandas as pd
 
+from src.intangible_accounts import METRIC
 from src.intangible_change import (
     analyze_intangible_change,
     EOK,
@@ -12,10 +13,18 @@ START = "<!-- INT02_START -->"
 END = "<!-- INT02_END -->"
 
 
-def format_number(value):
+def status(signal):
+    if signal is None:
+        return "계산 불가"
+    return "발생" if signal else "미발생"
+
+
+def format_number(value, unit="%"):
     if value is None:
         return "계산 불가"
-    return f"{value:,.2f}"
+    if unit == "억 원":
+        value = Decimal(value) / EOK
+    return f"{value:,.2f}{unit}"
 
 
 def update_report(report_path, section):
@@ -57,8 +66,9 @@ def process_company(company, year, *, raw_path=None):
     raw = pd.read_csv(
         raw_path,
         dtype=str,
+        keep_default_na=False,
         encoding="utf-8-sig"
-    ).fillna("")
+    )
 
     result = analyze_intangible_change(raw)
 
@@ -75,35 +85,27 @@ def process_company(company, year, *, raw_path=None):
     if len(metrics) != 1:
         raise ValueError(f"{company}: 재무지표 행 수 확인 필요")
 
-    saved = Decimal(
-        str(metrics.iloc[0]["무형자산·영업권비중(%)"])
-    )
-
-    if abs(saved - result["ratio"]) >= Decimal("0.02"):
-        raise ValueError(
-            f"{company}: 기존 무형자산 비중과 불일치"
-        )
+    saved = metrics.iloc[0][METRIC]
+    ratio = result["ratio"]
+    if pd.isna(saved) != (ratio is None) or (
+        ratio is not None and abs(Decimal(str(saved)) - ratio) >= Decimal("0.02")
+    ):
+        raise ValueError(f"{company}: 기존 무형자산·영업권 비중과 불일치, 기본 분석 재실행 필요")
 
     # 1. 원본 금액 기반 분석 결과 CSV
     screen = pd.DataFrame([{
         "기업": company,
         "사업연도": year,
         "재무제표기준": fs_div,
-        "당기합계(원)": int(result["current"]),
-        "전기합계(원)": int(result["previous"]),
-        "증감액(원)": int(result["change"]),
-        "증감률(%)": (
-            str(result["change_rate"])
-            if result["change_rate"] is not None
-            else ""
-        ),
-        "총자산대비비중(%)": str(result["ratio"]),
-        "INT-01": (
-            "발생" if result["int01"] else "미발생"
-        ),
-        "INT-02": (
-            "발생" if result["int02"] else "미발생"
-        ),
+        "당기합계(원)": result["current"],
+        "전기합계(원)": result["previous"],
+        "증감액(원)": result["change"],
+        "증감률(%)": result["change_rate"],
+        "총자산대비비중(%)": ratio,
+        "INT-01": status(result["int01"]),
+        "INT-02": status(result["int02"]),
+        "당기 산출 근거": result["current_detail"],
+        "전기 산출 근거": result["previous_detail"],
     }])
 
     screen_path = output_dir / f"{prefix}_intangible_screen.csv"
@@ -164,27 +166,30 @@ def process_company(company, year, *, raw_path=None):
     if not report_path.exists():
         raise FileNotFoundError(report_path)
 
-    change_rate_text = format_number(
-        result["change_rate"]
-    )
+    if result["int02"] is None:
+        opinion = ("전기 합계 0원으로 증감률 계산 불가" if result["previous"] == 0
+                   else "당기 또는 전기 합계 확인 필요")
+    elif result["int02"]:
+        opinion = "무형자산·영업권 합계의 증가 구성 및 인식 근거 추가 확인"
+    else:
+        opinion = "설정된 INT-02 증가 조건 미충족"
 
-    section = f"""## 무형자산·영업권 변동 분석 (INT-02)
+    section = f"""## 무형자산·영업권 분석 (INT-01·INT-02)
 
 | 검토 항목 | 결과 |
 |---|---:|
-| 당기 합계 | {format_number(result["current"] / EOK)}억 원 |
-| 전기 합계 | {format_number(result["previous"] / EOK)}억 원 |
-| 증감액 | {format_number(result["change"] / EOK)}억 원 |
-| 증감률 | {change_rate_text}% |
-| 총자산 대비 비중 | {format_number(result["ratio"])}% |
-| INT-01 | {"발생" if result["int01"] else "미발생"} |
-| INT-02 | {"발생" if result["int02"] else "미발생"} |
+| 당기 합계 | {format_number(result["current"], "억 원")} |
+| 전기 합계 | {format_number(result["previous"], "억 원")} |
+| 증감액 | {format_number(result["change"], "억 원")} |
+| 증감률 | {format_number(result["change_rate"])} |
+| 무형자산·영업권 비중 | {format_number(ratio)} |
+| INT-01 | {status(result["int01"])} |
+| INT-02 | {status(result["int02"])} |
 
-**INT-02 검토 의견:** {
-    "무형자산·영업권 합계의 증가 구성 및 인식 근거 추가 확인"
-    if result["int02"]
-    else "설정된 INT-02 증가 조건 미충족"
-}
+- 당기 산출 근거 · {result["current_detail"]}
+- 전기 산출 근거 · {result["previous_detail"]}
+
+**INT-02 검토 의견:** {opinion}
 
 **추천 PBC:** {
     "무형자산·영업권 증감명세서, 주요 증가분 증빙"
@@ -198,12 +203,7 @@ def process_company(company, year, *, raw_path=None):
 
     update_report(report_path, section)
 
-    print(
-        f"{company}: INT-01="
-        f"{'발생' if result['int01'] else '미발생'}, "
-        f"INT-02="
-        f"{'발생' if result['int02'] else '미발생'}"
-    )
+    print(f"{company}: INT-01={status(result['int01'])}, INT-02={status(result['int02'])}")
 
     return screen_path
 

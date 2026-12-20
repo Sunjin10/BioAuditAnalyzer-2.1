@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from src.intangible_accounts import resolve_balance
 from src.financial_metrics import ACCOUNT_MAP, get_account_row
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
@@ -12,8 +13,8 @@ RULE_ACCOUNTS = {
                "재고자산": ("thstrm_amount", "frmtrm_amount")},
     "INV-02": {"매출원가": ("thstrm_amount", "frmtrm_amount"),
                "재고자산": ("thstrm_amount", "frmtrm_amount", "bfefrmtrm_amount")},
-    "INT-01": {"무형자산": ("thstrm_amount",), "자산총계": ("thstrm_amount",)},
-    "INT-02": {"무형자산": ("thstrm_amount", "frmtrm_amount")},
+    "INT-01": {"무형자산·영업권 합계": ("thstrm_amount",), "자산총계": ("thstrm_amount",)},
+    "INT-02": {"무형자산·영업권 합계": ("thstrm_amount", "frmtrm_amount")},
 }
 PERIOD_NAMES = {"thstrm_amount": "당기", "frmtrm_amount": "전기",
                 "bfefrmtrm_amount": "전전기"}
@@ -73,6 +74,28 @@ def load_review_data():
     )
 
 
+def source_rows(raw, account, periods):
+    """계정별 실제 사용 기간과 원본 행 연결"""
+    if account != "무형자산·영업권 합계":
+        row = get_account_row(raw, account)
+        if row is None:
+            raise ValueError(f"신호 산출 계정 {account}의 출처 확인 불가")
+        method = ("표준계정 ID" if row["account_id"] in ACCOUNT_MAP[account][1]
+                  else "정확한 계정명")
+        return [(row, periods, method)]
+
+    selected = {}
+    for field in periods:
+        balance = resolve_balance(raw, field)
+        if balance.amount is None:
+            raise ValueError(balance.detail)
+        method = "합산 계정 사용" if len(balance.sources) == 1 else "개별 계정 합산"
+        for row in balance.sources:
+            _, fields, _ = selected.setdefault(row["account_id"], (row, [], method))
+            fields.append(field)
+    return selected.values()
+
+
 def build_audit_reviews(raw, risk, pbc, *, company, year, scope,
                         raw_path=None, sources=None, observations=None):
     if sources is None or observations is None:
@@ -99,18 +122,14 @@ def build_audit_reviews(raw, risk, pbc, *, company, year, scope,
             raise ValueError(f"{rule}: 감사 검토 연결 정의 없음")
         inputs = []
         for account, periods in RULE_ACCOUNTS[rule].items():
-            row = get_account_row(raw, account)
-            if row is None:
-                raise ValueError(f"{rule}: 신호 산출 계정 {account}의 출처 확인 불가")
-            inputs.append({
-                "account": account, "accountName": row["account_nm"],
-                "accountId": row["account_id"], "statement": row["sj_div"],
-                "matchMethod": ("표준계정 ID" if row["account_id"] in ACCOUNT_MAP[account][1]
-                                else "정확한 계정명"),
-                "currency": row.get("currency", "미확인"),
-                "amounts": [{"period": PERIOD_NAMES[field], "field": field,
-                            "value": str(row.get(field, ""))} for field in periods],
-            })
+            for row, fields, method in source_rows(raw, account, periods):
+                inputs.append({
+                    "account": account, "accountName": row.get("account_nm", account),
+                    "accountId": row["account_id"], "statement": row["sj_div"],
+                    "matchMethod": method, "currency": row.get("currency", "미확인"),
+                    "amounts": [{"period": PERIOD_NAMES[field], "field": field,
+                                 "value": str(row.get(field, ""))} for field in fields],
+                })
         linked_sections = []
         # 연결 기준으로 확인한 주석은 다른 범위에 재사용하지 않음
         for section in sources.get(receipt, []) if scope == "CFS" else []:
@@ -129,9 +148,9 @@ def build_audit_reviews(raw, risk, pbc, *, company, year, scope,
         alternatives = list(ALTERNATIVES[alternative_group])
         if rule == "INT-01":
             alternatives.append({
-                "explanation": "다른 자산의 감소로 인한 무형자산 비중 상승",
-                "evidence": "무형자산 절대금액과 총자산 증감내역을 함께 비교",
-                "challenge": "비중 상승이 실제 무형자산 증가와 구분되는지 확인"})
+                "explanation": "다른 자산의 감소로 인한 무형자산·영업권 비중 상승",
+                "evidence": "무형자산·영업권 합계과 총자산 증감내역을 함께 비교",
+                "challenge": "비중 상승이 실제 무형자산·영업권 합계 증가와 구분되는지 확인"})
         reviews.append({
             "rule": rule, "company": company, "year": year, "scope": scope,
             "fact": signal["근거"], "issue": ISSUES[rule],

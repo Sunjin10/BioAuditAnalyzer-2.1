@@ -1,6 +1,8 @@
 
 import pandas as pd
 
+from src.intangible_accounts import METRIC
+
 
 # 사업모델별 우선 검토 규칙
 MODEL_PRIORITY = {
@@ -55,14 +57,14 @@ def build_biotech_risk_report(
             "K-IFRS 제1115호"
         )
 
-    # INT-01: 무형자산 비중 15% 이상
-    intangible_ratio = row.get("무형자산·영업권비중(%)")
+    # INT-01: 무형자산·영업권 비중 15% 이상
+    intangible_ratio = row.get(METRIC)
 
     if pd.notna(intangible_ratio) and intangible_ratio >= 15:
         add_signal(
             "INT-01",
-            "총자산 대비 무형자산 비중이 높음",
-            f"무형자산 비중 {intangible_ratio:.2f}%",
+            "총자산 대비 무형자산·영업권 비중이 높음",
+            f"무형자산·영업권 비중 {intangible_ratio:.2f}%",
             "K-IFRS 제1038호 / 제1036호"
         )
 

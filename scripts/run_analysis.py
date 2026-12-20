@@ -2,6 +2,8 @@
 from pathlib import Path
 import pandas as pd
 
+from src.financial_metrics import calculate_metrics
+from src.intangible_accounts import METRIC
 from src.risk_engine import build_risk_report
 from src.pbc_engine import build_pbc_report
 
@@ -31,26 +33,10 @@ def prepare_metrics():
     # 재고자산 증가율
     inventory_growth = growth.loc[
         growth["계정"] == "재고자산",
-        ["기업", "증가율(%)"]
+        ["기업", "증가율(%)", "재무제표 기준"]
     ].rename(columns={
         "증가율(%)": "재고증가율(%)"
     })
-
-    # 자산총계 대비 무형자산 비중
-    assets = growth.loc[
-        growth["계정"].isin(["자산총계", "무형자산"])
-    ].pivot(
-        index="기업",
-        columns="계정",
-        values="2025년(억 원)"
-    ).reset_index()
-
-    if (assets["자산총계"] <= 0).any():
-        raise ValueError("자산총계 0 이하")
-
-    assets["무형자산비중(%)"] = (
-        assets["무형자산"] / assets["자산총계"] * 100
-    )
 
     # 세 데이터 결합
     metrics = (
@@ -67,11 +53,6 @@ def prepare_metrics():
             on="기업",
             validate="one_to_one"
         )
-        .merge(
-            assets[["기업", "무형자산비중(%)"]],
-            on="기업",
-            validate="one_to_one"
-        )
     )
 
     if metrics.empty:
@@ -80,6 +61,18 @@ def prepare_metrics():
     if metrics.isna().any().any():
         raise ValueError("위험 탐지 입력 데이터에 결측값 포함")
 
+    # 요약 CSV의 무형자산 계정명만으로 영업권 포함 여부 확인 불가
+    ratios = []
+    scopes = metrics.pop("재무제표 기준").str.extract(r"\((CFS|OFS)\)", expand=False)
+    for company, scope in zip(metrics["기업"], scopes):
+        path = OUTPUT_DIR / f"{company}_2025_{scope}_raw.csv"
+        if pd.isna(scope) or not path.exists():
+            ratios.append(None)
+            continue
+        raw = pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+        frame = calculate_metrics(raw, company, 2025, scope)
+        ratios.append(frame.iloc[0][METRIC])
+    metrics[METRIC] = ratios
     return metrics
 
 
@@ -109,6 +102,11 @@ def main():
         new_keys = set(zip(
             risk_report["기업"], risk_report["규칙"]
         ))
+
+        # 합계 미확인 기업은 과거 INT-01 판정과 비교 불가
+        for company in metrics.loc[metrics[METRIC].isna(), "기업"]:
+            old_keys.discard((company, "INT-01"))
+            print(f"{company}: 무형자산·영업권 비중 계산 불가, INT-01 비교 제외")
 
         if old_keys != new_keys:
             raise AssertionError(

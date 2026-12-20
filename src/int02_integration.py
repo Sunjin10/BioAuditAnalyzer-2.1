@@ -100,7 +100,7 @@ def merge_int02(
     ):
         raise ValueError("기업명 또는 사업연도 불일치")
 
-    if row["INT-02"] not in ("발생", "미발생"):
+    if row["INT-02"] not in ("발생", "미발생", "계산 불가"):
         raise ValueError("INT-02 판정값 확인 필요")
 
     # 3. 기존 INT-02 행 제거
