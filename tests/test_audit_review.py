@@ -77,7 +77,7 @@ class AuditReviewTests(unittest.TestCase):
         extra = self.raw[self.raw["account_id"].eq(
             "ifrs-full_IntangibleAssetsAndGoodwill")]
         self.raw = pd.concat([self.raw, extra], ignore_index=True)
-        with self.assertRaisesRegex(ValueError, "계정이 중복"):
+        with self.assertRaisesRegex(ValueError, "계정 중복으로 원문 확인 필요"):
             self.build()
 
     def test_no_signals_produces_no_review_claims(self):
@@ -87,11 +87,11 @@ class AuditReviewTests(unittest.TestCase):
 
 
     def test_wrong_report_year_is_rejected(self):
-        with self.assertRaisesRegex(ValueError, "사업연도가 다릅니다"):
+        with self.assertRaisesRegex(ValueError, "원본 자료와 분석 사업연도 불일치"):
             self.build(year=2024)
 
     def test_mismatched_note_receipt_is_rejected(self):
         sources = json.loads(json.dumps(self.sources))
         sources["20260318001528"][0]["receipt"] = "20260312001236"
-        with self.assertRaisesRegex(ValueError, "접수번호가 원본과 다릅니다"):
+        with self.assertRaisesRegex(ValueError, "주석과 원본의 접수번호 불일치"):
             self.build(sources=sources)

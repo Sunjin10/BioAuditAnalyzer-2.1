@@ -12,17 +12,17 @@ OUTPUT_DIR = PROJECT_ROOT / "outputs"
 
 
 def load_csv(filename):
-    """저장된 CSV 파일을 불러온다."""
+    """저장된 CSV 파일 읽기"""
     path = OUTPUT_DIR / filename
 
     if not path.exists():
-        raise FileNotFoundError(f"파일을 찾을 수 없습니다: {path}")
+        raise FileNotFoundError(f"파일 없음: {path}")
 
     return pd.read_csv(path, encoding="utf-8-sig")
 
 
 def prepare_metrics():
-    """기업별 위험 탐지 입력 데이터를 구성한다."""
+    """기업별 위험 탐지 입력 데이터 구성"""
 
     kpis = load_csv("financial_kpis_2025.csv")
     growth = load_csv("financial_growth_2025.csv")
@@ -46,7 +46,7 @@ def prepare_metrics():
     ).reset_index()
 
     if (assets["자산총계"] <= 0).any():
-        raise ValueError("자산총계가 0 이하입니다.")
+        raise ValueError("자산총계 0 이하")
 
     assets["무형자산비중(%)"] = (
         assets["무형자산"] / assets["자산총계"] * 100
@@ -75,10 +75,10 @@ def prepare_metrics():
     )
 
     if metrics.empty:
-        raise ValueError("분석할 기업 데이터가 없습니다.")
+        raise ValueError("분석할 기업 데이터 없음")
 
     if metrics.isna().any().any():
-        raise ValueError("위험 탐지 입력 데이터에 결측값이 있습니다.")
+        raise ValueError("위험 탐지 입력 데이터에 결측값 포함")
 
     return metrics
 

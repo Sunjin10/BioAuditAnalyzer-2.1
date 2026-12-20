@@ -98,7 +98,7 @@ def build_risk_report(metrics_df):
         raise ValueError(f"필수 열 누락: {missing}")
 
     if metrics_df["기업"].duplicated().any():
-        raise ValueError("기업 데이터가 중복되었습니다.")
+        raise ValueError("기업 데이터 중복")
 
     results = []
 

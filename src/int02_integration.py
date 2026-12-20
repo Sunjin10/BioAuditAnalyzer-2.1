@@ -90,7 +90,7 @@ def merge_int02(
     )
 
     if len(screen) != 1:
-        raise ValueError("INT-02 분석 결과는 1행이어야 합니다.")
+        raise ValueError("INT-02 분석 결과는 1행만 허용")
 
     row = screen.iloc[0]
 
@@ -98,10 +98,10 @@ def merge_int02(
         row["기업"] != company
         or row["사업연도"] != str(year)
     ):
-        raise ValueError("기업명 또는 사업연도가 일치하지 않습니다.")
+        raise ValueError("기업명 또는 사업연도 불일치")
 
     if row["INT-02"] not in ("발생", "미발생"):
-        raise ValueError("INT-02 판정값을 확인해야 합니다.")
+        raise ValueError("INT-02 판정값 확인 필요")
 
     # 3. 기존 INT-02 행 제거
     # 다른 규칙의 행은 모두 유지
@@ -125,7 +125,7 @@ def merge_int02(
             or rate < Decimal("5")
         ):
             raise ValueError(
-                "INT-02 판정과 계산값이 일치하지 않습니다."
+                "INT-02 판정과 계산값 불일치"
             )
 
         change_eok = change / EOK
@@ -166,7 +166,7 @@ def merge_int02(
 
         if extra_pbc.empty:
             raise ValueError(
-                f"{company}: INT-02 추가 PBC가 없습니다."
+                f"{company}: INT-02 추가 PBC 없음"
             )
 
         if not (
@@ -174,7 +174,7 @@ def merge_int02(
             and extra_pbc["규칙"].eq("INT-02").all()
         ):
             raise ValueError(
-                "INT-02 추가 PBC의 기업명 또는 규칙이 다릅니다."
+                "INT-02 추가 PBC의 기업명 또는 규칙 불일치"
             )
 
         new_pbc_rows = []

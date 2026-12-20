@@ -23,7 +23,7 @@ def update_report(report_path, section):
 
     if START in original:
         if END not in original:
-            raise ValueError("보고서 INT-02 구역 표시가 잘못되었습니다.")
+            raise ValueError("보고서 INT-02 구역 표시 오류")
 
         before, remaining = original.split(START, 1)
         _, after = remaining.split(END, 1)
@@ -192,8 +192,8 @@ def process_company(company, year, *, raw_path=None):
     else "INT-02에 따른 추가 PBC 없음"
 }
 
-*INT-02의 100억 원 및 5% 기준은 학습용 임계값이며,
-감사상 중요성이나 회계오류 여부를 의미하지 않습니다.*
+*INT-02의 100억 원 및 5% 기준은 학습용 임계값으로,
+감사상 중요성이나 회계오류 여부를 의미하지 않음*
 """
 
     update_report(report_path, section)

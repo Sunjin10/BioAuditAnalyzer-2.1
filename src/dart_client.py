@@ -11,7 +11,7 @@ BASE_URL = "https://opendart.fss.or.kr/api"
 
 
 def request_dart(url, params):
-    """OpenDART 요청. 오류 메시지에 API 키를 노출하지 않는다."""
+    """OpenDART 요청 시 오류 메시지에 API 키를 노출하지 않음"""
     try:
         response = requests.get(
             url,
@@ -22,12 +22,12 @@ def request_dart(url, params):
         return response
     except requests.RequestException:
         raise RuntimeError(
-            "OpenDART 통신 실패. 인터넷 연결과 API 상태를 확인하세요."
+            "OpenDART 통신 실패로 인터넷 연결과 API 상태 확인 필요"
         ) from None
 
 
 def get_corp_list(api_key):
-    """OpenDART에 등록된 기업 목록을 가져온다."""
+    """OpenDART 등록 기업 목록 조회"""
     response = request_dart(
         f"{BASE_URL}/corpCode.xml",
         {"crtfc_key": api_key}
@@ -45,7 +45,7 @@ def get_corp_list(api_key):
                 f"기업 목록 조회 실패 [{status}]: {message}"
             )
         except ET.ParseError:
-            raise RuntimeError("예상하지 못한 API 응답입니다.")
+            raise RuntimeError("예상하지 못한 API 응답")
 
     with zipfile.ZipFile(content) as z:
         xml_name = next(
@@ -63,7 +63,7 @@ def get_corp_list(api_key):
 
 
 def normalize_name(name):
-    """회사명의 공백과 법인 표기를 정리한다."""
+    """회사명 공백과 법인 표기 정리"""
     name = re.sub(r"\s+", "", str(name))
     return (
         name.replace("주식회사", "")
@@ -74,12 +74,12 @@ def normalize_name(name):
 
 
 def find_company(corp_df, company_name):
-    """기업명으로 기업고유번호를 조회한다."""
+    """기업명으로 기업고유번호 조회"""
 
     query = normalize_name(company_name)
 
     if not query:
-        raise ValueError("기업명을 입력해야 합니다.")
+        raise ValueError("기업명 입력 필요")
 
     normalized = corp_df["corp_name"].map(normalize_name)
 
@@ -96,7 +96,7 @@ def find_company(corp_df, company_name):
 
     if matches.empty:
         raise ValueError(
-            f"'{company_name}'에 해당하는 기업이 없습니다."
+            f"'{company_name}'에 해당하는 기업 없음"
         )
 
     # 3. 검색 결과가 1개면 그대로 선택
@@ -110,8 +110,8 @@ def find_company(corp_df, company_name):
 
     # 상장 종목코드가 있는 후보가 정확히 1개일 때만 자동 선택
     if len(listed) == 1:
-        print("동일 이름의 기업이 여러 개 검색되었습니다.")
-        print("종목코드가 있는 기업을 선택합니다.")
+        print("동일한 기업명으로 여러 기업 검색됨")
+        print("종목코드가 있는 기업 선택")
         return listed.iloc[0].to_dict()
 
     # 5. 여전히 구분할 수 없다면 임의로 선택하지 않음
@@ -120,18 +120,18 @@ def find_company(corp_df, company_name):
     ]
 
     raise ValueError(
-        "기업을 하나로 특정할 수 없습니다.\n"
+        "단일 기업 식별 불가\n"
         + candidates.to_string(index=False)
     )
 
 
 
 def get_financial_statements(api_key, corp_code, year):
-    """사업보고서 연결재무제표를 우선 조회한다."""
+    """사업보고서 연결재무제표 우선 조회"""
 
     if year < 2015:
         raise ValueError(
-            "이 API는 2015년 이후 사업연도를 지원합니다."
+            "2015년 이후 사업연도만 API 조회 가능"
         )
 
     for fs_div in ["CFS", "OFS"]:
@@ -150,7 +150,7 @@ def get_financial_statements(api_key, corp_code, year):
             data = response.json()
         except ValueError:
             raise RuntimeError(
-                "재무제표 응답을 JSON으로 변환할 수 없습니다."
+                "재무제표 응답을 JSON으로 변환 불가"
             ) from None
 
         status = data.get("status")
@@ -167,5 +167,5 @@ def get_financial_statements(api_key, corp_code, year):
             )
 
     raise ValueError(
-        f"{year}년 사업보고서 재무제표를 찾지 못했습니다."
+        f"{year}년 사업보고서 재무제표 조회 실패"
     )

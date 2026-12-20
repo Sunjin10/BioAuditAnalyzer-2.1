@@ -5,7 +5,7 @@ import pandas as pd
 
 
 def format_value(value):
-    """보고서에 표시할 값의 형식을 정한다."""
+    """보고서 표시 형식 지정"""
     if pd.isna(value):
         return "계산 불가"
 
@@ -16,7 +16,7 @@ def format_value(value):
 
 
 def markdown_table(df, columns):
-    """DataFrame을 Markdown 표로 변환한다."""
+    """DataFrame을 Markdown 표로 변환"""
     if df.empty:
         return "해당 항목 없음\n"
 
@@ -52,10 +52,10 @@ def save_company_report(
     metric_details=None,
     audit_reviews=None
 ):
-    """기업별 재무·감사 분석 결과를 Markdown으로 저장한다."""
+    """기업별 재무·감사 분석 결과를 Markdown으로 저장"""
 
     if len(metrics_df) != 1:
-        raise ValueError("한 기업의 분석 결과만 입력하세요.")
+        raise ValueError("한 기업의 분석 결과만 입력 가능")
 
     row = metrics_df.iloc[0]
 
@@ -126,7 +126,7 @@ def save_company_report(
 - 사업모델 설정: {business_model}
 - 데이터 출처: 금융감독원 OpenDART, 사업보고서
 {source_detail}
-본 보고서는 공개 재무정보를 이용한 학습용 분석이다.
+공개 재무정보 기반 학습용 분석
 
 ## 2. 주요 재무지표
 
@@ -139,24 +139,24 @@ def save_company_report(
 {risk_table}
 탐지된 신호 수: {len(risk_df)}건
 
-검토 신호가 없더라도 회계위험이 없다는 뜻은 아니다.
+검토 신호가 없어도 회계위험이 존재할 수 있음
 
 ## 5. 추천 PBC 및 검증절차
 
 {pbc_table}
 추천 자료 항목 수: {len(pbc_df)}건
 
-추천 PBC는 실제로 수령하거나 검증한 감사증거가 아니다.
+추천 PBC는 실제로 수령하거나 검증한 감사증거가 아님
 
 ## 6. 분석의 한계
 
-1. 본 보고서는 실제 감사의견이나 회계오류 판정이 아니다.
-2. 탐지 기준은 학습용 임계값이며, 공식 감사위험 판정기준이 아니다.
-3. 사업모델은 사용자가 지정하며 자동으로 검증하지 않는다.
+1. 실제 감사의견을 제시하거나 회계오류를 판정하지 않음
+2. 탐지 기준은 학습용 임계값으로, 공식 감사위험 판정 기준이 아님
+3. 사업모델은 사용자가 지정하며 자동 검증하지 않음
 4. 공개 재무제표만으로 계약조건, LOT별 유효기간,
-   개발비 자산화의 적정성 등을 확정할 수 없다.
+   개발비 자산화의 적정성 등 확정 불가
 5. 실제 감사에서는 자료의 완전성·정확성 및
-   충분하고 적합한 감사증거를 별도로 검토해야 한다.
+   충분하고 적합한 감사증거의 확보 여부 별도 검토 필요
 """
 
     if audit_reviews is not None:
@@ -171,9 +171,9 @@ def save_company_report(
 
 
 def audit_review_section(reviews):
-    """웹과 같은 근거·미확인 원인·증빙을 내려받는 보고서에도 포함한다."""
+    """다운로드용 보고서에도 웹과 동일한 근거·미확인 원인·증빙 포함"""
     parts = ["\n## 검토 신호별 감사 검토 근거\n",
-             "원본 수치와 주석에서 확인한 내용, 가능한 설명과 원인 판단 상태를 구분합니다.\n"]
+             "원본 수치, 주석 확인 내용, 가능한 설명, 원인 판단 상태 구분\n"]
     for review in reviews:
         parts.extend([
             f"### {review['rule']} · {review['company']}\n",

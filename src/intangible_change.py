@@ -23,7 +23,7 @@ def get_bs_amount(raw, account_id, period):
 
     if text in ("", "-", "nan", "None"):
         raise ValueError(
-            f"{account_id}: {period} 금액이 없습니다."
+            f"{account_id}: {period} 금액 없음"
         )
 
     try:
@@ -57,7 +57,7 @@ def analyze_intangible_change(raw):
     )
 
     if assets <= 0 or current < 0 or previous < 0:
-        raise ValueError("자산 금액을 확인해야 합니다.")
+        raise ValueError("자산 금액 확인 필요")
 
     ratio = current / assets * 100
     change = current - previous
