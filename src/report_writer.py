@@ -212,7 +212,12 @@ def audit_review_section(reviews):
         for section in review["sections"]:
             parts.append(f"- [{section['title']}]({section['url']}) · {section['status']}")
             if section.get("observation"):
-                parts.append("  " + section["observation"]["summary"])
+                observation = section["observation"]
+                parts.append("  " + observation["summary"])
+                if snapshot := observation.get("kindSnapshot"):
+                    parts.append(f"  - DART 주석 구간 SHA-256 · `{section['sha256']}`")
+                    parts.append(f"  - 수동 검토 자료 · [KIND 사업보고서]({snapshot['url']}) · "
+                                 f"{snapshot['filename']} · 전체 HTML SHA-256 · `{snapshot['sha256']}`")
         if not review["sections"]:
             parts.append("- 관련 주석 확인 대기")
         parts.append("\n**추가 확인할 증빙**\n")

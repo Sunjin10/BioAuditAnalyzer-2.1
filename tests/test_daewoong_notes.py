@@ -62,6 +62,13 @@ class DaewoongNotesTests(unittest.TestCase):
             self.assertEqual(observation["receipt"], RECEIPT)
             self.assertEqual(observation["title"], section["title"])
             self.assertIn("KIND", observation["status"])
+            self.assertEqual(observation["dartSectionSha256"], section["sha256"])
+            snapshot = observation["kindSnapshot"]
+            self.assertEqual(snapshot["url"], KIND)
+            self.assertEqual(snapshot["sha256"], "d3ed8cbb5a9dd5b213deb9c53a5b346b623a3ee62f43a2d8d9a7ccdaf65d651c")
+            self.assertNotEqual(snapshot["sha256"], section["sha256"])
+            self.assertIn(snapshot["sha256"], self.case)
+            self.assertIn(section["sha256"], self.case)
             self.assertIn(section["url"], self.case)
         for suffix, number in (("inventory", 8), ("intangibles", 14), ("development", 14)):
             for r in rows(suffix + "_notes"):

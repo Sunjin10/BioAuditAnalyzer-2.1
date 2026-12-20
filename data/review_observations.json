@@ -4,7 +4,13 @@
     "title": "14. 무형자산 (연결)",
     "summary": "연결 주석 14 변동표 기준 개발비 202,792,655천 원에서 228,570,449천 원으로 증가, 영업권 60,848,079천 원 유지. 중국 2제 병용 3상(DWP16001304) 승인 일정 지연에 따른 손상차손 3,859,302천 원 인식. 개발비 기말잔액과 프로젝트별 순액 합계 간 1천 원 차이",
     "reviewedOn": "2026-12-20",
-    "status": "KIND 사업보고서 저장본 수동 검토"
+    "status": "KIND 사업보고서 저장본 수동 검토",
+    "dartSectionSha256": "6101b2654aaf48f37967baaaadb9b081a15a0b5360b06fa1dd71afda6419b51e",
+    "kindSnapshot": {
+      "url": "https://kind.krx.co.kr/external/2026/03/18/002184/20260318010190/11011.htm",
+      "filename": "대웅제약_2025_사업보고서.htm",
+      "sha256": "d3ed8cbb5a9dd5b213deb9c53a5b346b623a3ee62f43a2d8d9a7ccdaf65d651c"
+    }
   },
   "36bdb4bd7405a75def30ba639d4e7129321b6ee565b21bfa51cc8d29216f3638": {
     "receipt": "20260316001415",
@@ -60,6 +66,12 @@
     "title": "8. 재고자산 (연결)",
     "summary": "연결 주석 8 순장부금액 54,523,595천 원 증가. 상품과 원재료의 증가 기여도 합계 71.59%. 전기 재고자산 비용 인식액과 연결 매출원가 차이 원인 미확인",
     "reviewedOn": "2026-12-20",
-    "status": "KIND 사업보고서 저장본 수동 검토"
+    "status": "KIND 사업보고서 저장본 수동 검토",
+    "dartSectionSha256": "ff957931f28f05afbad8d60c8488040704ea8ae2c049f275ad5bc0d37bd7adcb",
+    "kindSnapshot": {
+      "url": "https://kind.krx.co.kr/external/2026/03/18/002184/20260318010190/11011.htm",
+      "filename": "대웅제약_2025_사업보고서.htm",
+      "sha256": "d3ed8cbb5a9dd5b213deb9c53a5b346b623a3ee62f43a2d8d9a7ccdaf65d651c"
+    }
   }
 }

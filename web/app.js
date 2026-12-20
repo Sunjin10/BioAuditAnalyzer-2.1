@@ -80,7 +80,10 @@ function reviewDetails(rule) {
       <p>CSV SHA-256 · <code>${escapeHtml(review.rawSha256 ?? "미확인")}</code></p>
       ${review.inputs.map(input => `<p>${escapeHtml(input.accountName)} · <code>${escapeHtml(input.accountId)}</code></p>`).join("")}
       ${review.sections.map(section => `<p>${escapeHtml(section.title)} · 확인 ${escapeHtml(section.checkedAt)}
-      <br>원문 SHA-256 · <code>${escapeHtml(section.sha256)}</code></p>`).join("")}
+      <br>DART 원문 구간 SHA-256 · <code>${escapeHtml(section.sha256)}</code>
+      ${section.observation?.kindSnapshot ? `<br>수동 검토 자료 · <a href="${escapeHtml(section.observation.kindSnapshot.url)}" target="_blank" rel="noopener">KIND 사업보고서 ↗</a>
+      · ${escapeHtml(section.observation.kindSnapshot.filename)}
+      <br>KIND 전체 HTML SHA-256 · <code>${escapeHtml(section.observation.kindSnapshot.sha256)}</code>` : ""}</p>`).join("")}
     </details></section>
     <section class="review-block"><h4>2. 회계기준상 쟁점</h4>
       <p>${escapeHtml(review.issue)}</p>${standardDetails(rule)}</section>

@@ -11,7 +11,14 @@
 - [한국거래소 KIND 사업보고서](https://kind.krx.co.kr/external/2026/03/18/002184/20260318010190/11011.htm) · 저장본 `대웅제약_2025_사업보고서.htm` 표지에서 주식회사 대웅제약 제24기, 2025년 1월 1일~12월 31일, 제출일 2026년 3월 18일 확인
 - [DART 접수번호 20260318001528](https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260318001528) · [저장된 OpenDART 연결 본표](../outputs/대웅제약_2025_CFS_raw.csv)의 당기·전기 재고자산, 무형자산, 매출액, 매출원가와 첨부본 일치. 회사·기간·제출일 및 본표 대사 결과 동일 사업보고서로 판단. **이후 정정공시 여부 미확인**
 - 확인 범위는 Ⅱ. 사업의 내용 4·6, Ⅲ. 재무에 관한 사항 2. 연결재무제표, 3. 연결재무제표 주석 3·8·14·26·32 및 8. 기타 재무에 관한 사항 중 연결 부분. Ⅲ.4·5 별도 본표·주석과 Ⅱ.4의 별도 매출실적은 연결 계산에서 제외
-- 수치 출처는 첨부 저장본. 아래 DART 주석 링크는 `data/review_sources.json`의 대응 위치. 저장본 SHA-256 `d3ed8cbb5a9dd5b213deb9c53a5b346b623a3ee62f43a2d8d9a7ccdaf65d651c`
+- 수치 출처는 첨부 저장본. 아래 DART 주석 링크는 `data/review_sources.json`의 대응 위치. KIND 전체 HTML 저장본 SHA-256 `d3ed8cbb5a9dd5b213deb9c53a5b346b623a3ee62f43a2d8d9a7ccdaf65d651c`
+
+기존 DART 해시는 각 주석 구간의 응답 본문 기준이며 `data/review_observations.json`의 연결 키로 사용. 수동 검토에 사용한 KIND 전체 HTML 해시와 구분
+
+| DART 원문 구간 | 기존 SHA-256 |
+|---|---|
+| 연결 주석 8 | `ff957931f28f05afbad8d60c8488040704ea8ae2c049f275ad5bc0d37bd7adcb` |
+| 연결 주석 14 | `6101b2654aaf48f37967baaaadb9b081a15a0b5360b06fa1dd71afda6419b51e` |
 
 ### 기말잔액 대사
 
