@@ -171,7 +171,7 @@ class IntangibleMappingTests(unittest.TestCase):
             root = Path(tmp)
             (root / "outputs").mkdir()
             (root / "web").mkdir()
-            for file in ("app.js", "index.html", "style.css", "content.json"):
+            for file in (*build_dashboard.WEB_ASSETS, "content.json"):
                 shutil.copyfile(build_dashboard.ROOT / "web" / file, root / "web" / file)
             path = root / "outputs" / "대웅제약_2025_CFS_raw.csv"
             with patch.object(build_dashboard, "ROOT", root):

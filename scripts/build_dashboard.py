@@ -1,5 +1,6 @@
 """저장된 공시를 기존 분석 엔진으로 재계산해 웹 열람용 파일 생성"""
 import argparse
+import csv
 import hashlib
 import json
 import shutil
@@ -11,9 +12,10 @@ import mistune
 import pandas as pd
 
 from scripts.company_analysis import MODELS, analyze_company
-from src.financial_metrics import calculate_metrics
+from src.financial_metrics import calculate_metrics, get_amount
 
 ROOT = Path(__file__).resolve().parents[1]
+WEB_ASSETS = ("index.html", "style.css", "app.js", "notes.js")
 
 
 def records(frame):
@@ -100,7 +102,7 @@ def publish_daewoong_case(destination, prefix, receipt, raw_sha):
 <title>대웅제약 2025년 연결 공시 분석 · BioAuditAnalyzer</title>
 <link rel="stylesheet" href="./style.css"></head>
 <body><main class="case-study">
-<a href="./#{prefix}/overview">← 대웅제약 분석 요약</a>
+<a href="./#{prefix}/overview">← 대웅제약 기업 분석</a>
 <article>{body}</article>
 </main></body></html>
 """
@@ -108,10 +110,51 @@ def publish_daewoong_case(destination, prefix, receipt, raw_sha):
     return filename
 
 
+def manual_note_data(downloads, prefix, receipt, raw):
+    """대웅제약 수동 대사표의 천 원 단위와 손상차손 공란 유지"""
+    def read(name):
+        path = downloads / f"{prefix}_{name}_notes.csv"
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            items = list(csv.DictReader(stream))
+        if not items or any(row["공시접수번호"] != receipt or row["범위"] != "연결(CFS)"
+                            for row in items):
+            raise ValueError(f"{name} 수동 검토 자료의 공시 범위 확인 필요")
+        return items
+
+    inventory = read("inventory")
+    balances = [row for row in inventory if row["구분"] == "순장부금액"]
+    total, = [r for r in balances if r["항목"] == "합계"]
+    components = [r for r in balances if r["항목"] != "합계"]
+    cost, = [r for r in inventory if r["항목"] == "비용으로 인식한 재고자산의 금액"]
+    assets = read("intangibles")
+    projects = read("development")
+    trial, = [r for r in projects if "DWP16001304" in r["공시 항목"]]
+    periods = []
+    for year, field in ((2024, "frmtrm_amount"), (2025, "thstrm_amount")):
+        by_name = {r["항목"]: r for r in assets if r["연도"] == str(year)}
+        development = by_name["개발비"]
+        periods.append({
+            "year": year,
+            "inventory": int(total[f"{year}년 금액"]),
+            "allowanceRate": -int(total[f"{year}년 평가충당금"]) * 100 / int(total[f"{year}년 총장부금액"]),
+            "intangibles": int(by_name["무형자산 합계"]["기말"]),
+            "development": {k: int(development[k]) for k in ("기초", "취득", "상각", "손상", "기말")},
+            "projectGap": sum(int(r[f"{year}년 순장부금액"]) for r in projects) - int(development["기말"]),
+            "costGapWon": int(cost[f"{year}년 금액"]) * 1000 - get_amount(raw, "매출원가", field),
+        })
+    return {
+        "periods": periods, "source": total["KIND 원문"],
+        "changes": [{"name": r["항목"], "delta": int(r["증감액"])} for r in components],
+        "trial": {"id": trial["공시 항목"].split("_")[0], "reason": trial["2025년 손상 사유"],
+                  "gross": int(trial["2025년 총장부금액"]), "loss": int(trial["2025년 손상차손"]),
+                  "net": int(trial["2025년 순장부금액"])},
+    }
+
+
 def build_dashboard(destination):
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
-    for name in ("index.html", "style.css", "app.js"):
+    for name in WEB_ASSETS:
         shutil.copyfile(ROOT / "web" / name, destination / name)
     downloads = destination / "downloads"
     downloads.mkdir(exist_ok=True)
@@ -134,6 +177,7 @@ def build_dashboard(destination):
             encoding="utf-8")
 
         raw_sha = hashlib.sha256(raw_path.read_bytes()).hexdigest()
+        manual = publish_daewoong_case(destination, prefix, receipt, raw_sha)
         companies.append({
             "id": prefix, "name": company, "year": year, "scope": scope,
             "business": content["businesses"][company],
@@ -143,7 +187,10 @@ def build_dashboard(destination):
             "auditReviews": result["reviews"], "evaluations": records(result["evaluations"]),
             "intangible": records(result["screen"])[0], "receipt": receipt,
             "rawSha256": raw_sha,
-            "manualCase": publish_daewoong_case(destination, prefix, receipt, raw_sha),
+            "manualCase": manual,
+            "notes": manual_note_data(downloads, prefix, receipt, result["raw"]) if manual else None,
+            "inventoryWon": [get_amount(result["raw"], "재고자산", field)
+                             for field in ("frmtrm_amount", "thstrm_amount")],
             "sourceUrl": (f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={receipt}"
                           if receipt else None),
         })

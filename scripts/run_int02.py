@@ -192,10 +192,10 @@ def append_intangible_section(report_path, result):
 
 **INT-02 검토 의견:** {opinion}
 
-**추천 PBC:** {
+**확인자료 추천** · {
     "무형자산·영업권 증감명세서, 주요 증가분 증빙"
     if result["int02"]
-    else "INT-02에 따른 추가 PBC 없음"
+    else "INT-02에 따른 추가 확인자료 없음"
 }
 
 *INT-02의 100억 원 및 5% 기준은 학습용 임계값으로,

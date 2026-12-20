@@ -119,7 +119,7 @@ def build_audit_reviews(raw, risk, pbc, *, company, year, scope,
     for signal in risk.to_dict("records"):
         rule = signal["규칙"]
         if rule not in RULE_ACCOUNTS:
-            raise ValueError(f"{rule}: 감사 검토 연결 정의 없음")
+            raise ValueError(f"{rule}: 회계 검토 연결 정의 없음")
         inputs = []
         for account, periods in RULE_ACCOUNTS[rule].items():
             for row, fields, method in source_rows(raw, account, periods):
