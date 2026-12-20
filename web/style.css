@@ -13,3 +13,6 @@
 
 .audit-review{margin-top:13px}.audit-review>summary{padding:10px 12px;background:#f0f5fd;border-radius:6px;font-weight:600}.review-status{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.review-block{padding:18px 0;border-top:1px solid var(--line)}.review-block h4{font-size:14px;margin:0 0 12px}.review-block p{font-size:12px;line-height:1.85;margin:7px 0}.review-source{padding:13px 0;border-bottom:1px solid #edf0f5;font-size:12px}.review-source>a{font-weight:600}.source-trace{margin-top:14px}.source-trace code{font-size:10px;overflow-wrap:anywhere}.evidence-table{font-size:11px}.evidence-table th[scope="row"]{background:none;color:var(--ink);font-size:11px;font-weight:500}.evidence-table small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.review-evidence{padding-left:18px;font-size:12px}.review-evidence li{padding:7px 0}.review-evidence strong{font-weight:600}.alternative{padding:12px 14px;border-left:3px solid #c4d5ee;background:#f8fafd;margin-top:12px}.alternative h5{font-size:12px;margin:0 0 6px}.alternative p{font-size:11px}.review-block .standard-details{margin-top:12px}
 .grid2:has(.audit-review[open]){grid-template-columns:minmax(0,1fr)}
+.evaluations{min-width:760px}
+.evaluations th,.evaluations .badge{white-space:nowrap}
+.evaluations td:last-child{min-width:120px;overflow-wrap:anywhere}

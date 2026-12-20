@@ -3,25 +3,16 @@ import argparse
 import hashlib
 import json
 import shutil
-import tempfile
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import pandas as pd
 
-from scripts.run_int02 import process_company
-from src.audit_review import build_audit_reviews
-from src.biotech_pbc import build_biotech_pbc_report
-from src.biotech_profile import build_focus_report
-from src.biotech_risk import build_biotech_risk_report
+from scripts.company_analysis import MODELS, analyze_company
 from src.financial_metrics import calculate_metrics
-from src.int02_integration import merge_int02
-from src.report_writer import save_company_report
 
 ROOT = Path(__file__).resolve().parents[1]
-MODELS = {"알테오젠": "license", "대웅제약": "manufacturing",
-          "유한양행": "mixed", "셀트리온": "mixed"}
 
 
 def records(frame):
@@ -103,54 +94,23 @@ def build_dashboard(destination):
             continue
         year = int(year_text)
         model = MODELS[company]
-        raw = pd.read_csv(raw_path, dtype=str, keep_default_na=False,
-                          encoding="utf-8-sig")
-        metrics, details = calculate_metrics(raw, company, year, scope,
-                                             with_details=True)
-        focus = build_focus_report(metrics, business_model=model)
-        risk = build_biotech_risk_report(metrics, business_model=model)
-        pbc = build_biotech_pbc_report(risk, business_model=model)
         prefix = raw_path.stem.removesuffix("_raw")
-        receipt = next((value for value in raw.get("rcept_no", []) if value), None)
-
-        # 기존 INT-02 실행기와 병합기로 웹과 명령행의 판정 통일
-        with tempfile.TemporaryDirectory() as folder:
-            output_dir = Path(folder) / "outputs"
-            output_dir.mkdir()
-            report_path = Path(folder) / "reports" / f"{prefix}_report.md"
-            report_path.parent.mkdir()
-            report_path.write_text("", encoding="utf-8")
-            temp_raw = output_dir / raw_path.name
-            shutil.copyfile(raw_path, temp_raw)
-            for suffix, frame in (("metrics", metrics), ("risk", risk), ("pbc", pbc)):
-                frame.to_csv(output_dir / f"{prefix}_{suffix}.csv",
-                             index=False, encoding="utf-8-sig")
-            screen_path = process_company(company, year, raw_path=temp_raw)
-            risk, pbc = merge_int02(company, year, business_model=model,
-                                   screen_path=screen_path)
-            screen = pd.read_csv(screen_path, encoding="utf-8-sig")
-            reviews = build_audit_reviews(
-                raw, risk, pbc, company=company, year=year, scope=scope,
-                raw_path=raw_path)
-            save_company_report(metrics, focus, risk, pbc, model, report_path,
-                                receipt_no=receipt, metric_details=details, audit_reviews=reviews)
-            # 최종 보고서에도 원본 금액 기반 INT-02 상세 내역 유지
-            process_company(company, year, raw_path=temp_raw)
-            for path in output_dir.glob("*.csv"):
-                shutil.copyfile(path, downloads / path.name)
-            shutil.copyfile(report_path, downloads / report_path.name)
-            (downloads / f"{prefix}_audit_review.json").write_text(
-                json.dumps(reviews, ensure_ascii=False, indent=2, allow_nan=False),
-                encoding="utf-8")
+        report_path = downloads / f"{prefix}_report.md"
+        result = analyze_company(raw_path, company, year, scope, model, downloads, report_path)
+        receipt = result["receipt"]
+        shutil.copyfile(raw_path, downloads / raw_path.name)
+        (downloads / f"{prefix}_audit_review.json").write_text(
+            json.dumps(result["reviews"], ensure_ascii=False, indent=2, allow_nan=False),
+            encoding="utf-8")
 
         companies.append({
             "id": prefix, "name": company, "year": year, "scope": scope,
             "business": content["businesses"][company],
-            "financials": build_financial_statements(raw, year),
-            "model": model, "metrics": records(metrics)[0], "details": details,
-            "focus": records(focus), "risk": records(risk), "pbc": records(pbc),
-            "auditReviews": reviews,
-            "intangible": records(screen)[0], "receipt": receipt,
+            "financials": build_financial_statements(result["raw"], year),
+            "model": model, "metrics": records(result["metrics"])[0], "details": result["details"],
+            "focus": records(result["focus"]), "risk": records(result["risk"]), "pbc": records(result["pbc"]),
+            "auditReviews": result["reviews"], "evaluations": records(result["evaluations"]),
+            "intangible": records(result["screen"])[0], "receipt": receipt,
             "rawSha256": hashlib.sha256(raw_path.read_bytes()).hexdigest(),
             "sourceUrl": (f"https://dart.fss.or.kr/dsaf001/main.do?rcpNo={receipt}"
                           if receipt else None),

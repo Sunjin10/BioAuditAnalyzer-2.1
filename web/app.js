@@ -21,7 +21,7 @@ function panel(title, body, action = "") {
   return `<section class="panel"><div class="panelhead"><h2>${title}</h2>${action}</div>${body}</section>`;
 }
 function renderSignals(signals, detailed = false) {
-  if (!signals.length) return '<p class="empty">설정한 규칙에 해당하는 검토 신호 없음</p>';
+  if (!signals.length) return '<p class="empty">기준 충족 신호 없음 · 규칙별 평가에서 계산 불가 여부 확인</p>';
   return signals.map(row => `<article class="signal">${badge(row["규칙"], "blue")} ${badge(row["검토우선순위"], "amber")}
     <h3>${escapeHtml(row["검토 신호"])}</h3><p>${escapeHtml(row["근거"])}</p>
     <p class="standard-label">관련 회계기준 · ${escapeHtml(row["관련 기준"])}</p>
@@ -222,12 +222,28 @@ function metrics() {
     `<label class="small">표 단위 <select id="financialUnit"><option value="억 원" ${financialUnit === "억 원" ? "selected" : ""}>억 원</option>
     <option value="원" ${financialUnit === "원" ? "selected" : ""}>원</option></select></label>`);
 }
+function evaluationTable() {
+  const rows = current.evaluations.map(row => {
+    const status = row["평가 상태"];
+    const tone = status === "기준 충족" ? "amber" : status === "계산 불가" ? "blue" : "";
+    return `<tr><th scope="row">${escapeHtml(row["규칙"])}</th>
+      <td>${escapeHtml(row["평가 항목"])}</td>
+      <td class="value">${escapeHtml(row["실제 계산값"])}</td>
+      <td>${escapeHtml(row["탐지 임계값"])}</td>
+      <td>${badge(status, tone)}</td>
+      <td>${escapeHtml(row["계산 불가 사유"] || "—")}</td></tr>`;
+  }).join("");
+  return panel("규칙별 평가 결과", `<div class="table-scroll"><table class="rows evaluations">
+    <thead><tr><th>규칙</th><th>평가 항목</th><th>실제 계산값</th><th>탐지 임계값</th>
+    <th>평가 상태</th><th>계산 불가 사유</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="rule-note">기준 충족 규칙만 추가 검토 신호와 PBC에 반영. 계산 불가는 회계오류나 정상 여부에 대한 판단을 의미하지 않음</p>`,
+    `<a class="link-button" href="${download("_rule_evaluations.csv")}" download>평가 결과 CSV ↓</a>`);
+}
 function risk() {
   const s = current.intangible;
   const amount = value => value == null ? "계산 불가" : number(value / 1e8) + "억 원";
   const percent = value => value == null ? "계산 불가" : number(value) + "%";
-  const signal = rule => badge(s[rule], s[rule] === "발생" ? "amber" : s[rule] === "미발생" ? "teal" : "");
-  return `<div class="grid2">${panel("추가 검토 신호", renderSignals(current.risk, true),
+  return `${evaluationTable()}<div class="grid2">${panel("추가 검토 신호", renderSignals(current.risk, true),
       `<a class="link-button" href="${download("_audit_review.json")}" download>검토 근거 저장 ↓</a>`)}
     ${panel("무형자산·영업권 분석 (INT-01·INT-02)", `<table class="rows"><tbody>
     <tr><td>당기 합계</td><td class="value">${amount(s["당기합계(원)"])}</td></tr>
@@ -235,15 +251,12 @@ function risk() {
     <tr><td>증감액</td><td class="value">${amount(s["증감액(원)"])}</td></tr>
     <tr><td>증감률</td><td class="value">${percent(s["증감률(%)"])}</td></tr>
     <tr><td>무형자산·영업권 비중</td><td class="value">${percent(s["총자산대비비중(%)"])}</td></tr>
-    <tr><td>INT-01</td><td>${signal("INT-01")}</td></tr>
-    <tr><td>INT-02</td><td>${signal("INT-02")}</td></tr>
     </tbody></table>
     <p class="rule-note">당기 산출 근거 · ${escapeHtml(s["당기 산출 근거"])}</p>
     <p class="rule-note">전기 산출 근거 · ${escapeHtml(s["전기 산출 근거"])}</p>
     <p class="rule-note">INT-01은 총자산 대비 무형자산·영업권 비중 15% 이상일 때 발생.
     전기 합계가 0원이면 증감률 계산 불가.
-    INT-02는 증가액 100억 원 이상, 증가율 5% 이상을 모두 충족할 때 발생. 취득·내부개발·사업결합 등 증가 원인 별도 확인</p>`)}</div>
-    <div class="notice">지표 계산 불가 시 해당 규칙의 신호가 생략될 수 있어 재무제표의 주요 비율에서 계산 상태 확인 필요</div>`;
+    INT-02는 증가액 100억 원 이상, 증가율 5% 이상을 모두 충족할 때 발생. 취득·내부개발·사업결합 등 증가 원인 별도 확인</p>`)}</div>`;
 }
 function pbc() {
   return panel("후속 확인을 위한 요청자료", `<p class="small">탐지된 규칙과 사업모델에 연결된 요청자료로, 실제 수령 여부는 별도 확인 필요</p>

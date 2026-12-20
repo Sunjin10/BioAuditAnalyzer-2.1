@@ -149,7 +149,7 @@ def build_audit_reviews(raw, risk, pbc, *, company, year, scope,
         if rule == "INT-01":
             alternatives.append({
                 "explanation": "다른 자산의 감소로 인한 무형자산·영업권 비중 상승",
-                "evidence": "무형자산·영업권 합계과 총자산 증감내역을 함께 비교",
+                "evidence": "무형자산·영업권 합계와 총자산 증감내역을 함께 비교",
                 "challenge": "비중 상승이 실제 무형자산·영업권 합계 증가와 구분되는지 확인"})
         reviews.append({
             "rule": rule, "company": company, "year": year, "scope": scope,

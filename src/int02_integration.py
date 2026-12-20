@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pandas as pd
 
-from src.intangible_change import EOK
+from src.rule_evaluation import EOK, MET, BELOW, UNKNOWN, INT02_AMOUNT, INT02_RATE
 
 
 RISK_COLUMNS = [
@@ -100,7 +100,7 @@ def merge_int02(
     ):
         raise ValueError("기업명 또는 사업연도 불일치")
 
-    if row["INT-02"] not in ("발생", "미발생", "계산 불가"):
+    if row["INT-02"] not in (MET, BELOW, UNKNOWN, "발생", "미발생"):
         raise ValueError("INT-02 판정값 확인 필요")
 
     # 3. 기존 INT-02 행 제거
@@ -114,15 +114,15 @@ def merge_int02(
     ].copy()
 
     # 4. INT-02가 발생한 경우에만 추가
-    if row["INT-02"] == "발생":
+    if row["INT-02"] in (MET, "발생"):
 
         change = Decimal(row["증감액(원)"])
         rate = Decimal(row["증감률(%)"])
 
         # 분석 결과의 임계값 검증
         if (
-            change < Decimal("10000000000")
-            or rate < Decimal("5")
+            change < INT02_AMOUNT
+            or rate < INT02_RATE
         ):
             raise ValueError(
                 "INT-02 판정과 계산값 불일치"

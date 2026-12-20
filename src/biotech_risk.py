@@ -1,7 +1,7 @@
 
 import pandas as pd
 
-from src.intangible_accounts import METRIC
+from src.rule_evaluation import evaluate_rules, matched_values
 
 
 # 사업모델별 우선 검토 규칙
@@ -15,7 +15,7 @@ MODEL_PRIORITY = {
 
 def build_biotech_risk_report(
     metrics_df,
-    business_model="unknown"
+    business_model="unknown", *, evaluations=None
 ):
     """제약·바이오 재무지표의 추가 검토 신호 생성"""
 
@@ -46,63 +46,21 @@ def build_biotech_risk_report(
             "관련 기준": standard
         })
 
-    # REV-01: 매출 증가율 50% 이상
-    revenue_growth = row.get("매출증가율(%)")
-
-    if pd.notna(revenue_growth) and revenue_growth >= 50:
-        add_signal(
-            "REV-01",
-            "매출액의 큰 폭 증가",
-            f"매출 증가율 {revenue_growth:.2f}%",
-            "K-IFRS 제1115호"
-        )
-
-    # INT-01: 무형자산·영업권 비중 15% 이상
-    intangible_ratio = row.get(METRIC)
-
-    if pd.notna(intangible_ratio) and intangible_ratio >= 15:
-        add_signal(
-            "INT-01",
-            "총자산 대비 무형자산·영업권 비중이 높음",
-            f"무형자산·영업권 비중 {intangible_ratio:.2f}%",
-            "K-IFRS 제1038호 / 제1036호"
-        )
-
-    # INV-01: 재고 증가율이 매출 증가율을 15%p 이상 상회
-    inventory_growth = row.get("재고증가율(%)")
-
-    if pd.notna(inventory_growth) and pd.notna(revenue_growth):
-        gap = inventory_growth - revenue_growth
-
-        if gap >= 15:
-            add_signal(
-                "INV-01",
-                "재고 증가율이 매출 증가율을 크게 상회",
-                f"증가율 격차 {gap:.2f}%p",
-                "K-IFRS 제1002호"
-            )
-
-    # INV-02: 재고자산회전율 5% 이상 하락
-    current_turnover = row.get("재고자산회전율(회)")
-    previous_turnover = row.get("전기재고자산회전율(회)")
-
-    if (
-        pd.notna(current_turnover)
-        and pd.notna(previous_turnover)
-        and previous_turnover > 0
-    ):
-        decline = (
-            (previous_turnover - current_turnover)
-            / previous_turnover * 100
-        )
-
-        if decline >= 5:
-            add_signal(
-                "INV-02",
-                "재고자산회전율 하락",
-                f"전년 대비 {decline:.2f}% 하락",
-                "K-IFRS 제1002호"
-            )
+    if evaluations is None:
+        evaluations = evaluate_rules(row)
+    values = matched_values(evaluations)
+    if "REV-01" in values:
+        add_signal("REV-01", "매출액의 큰 폭 증가",
+                   f"매출 증가율 {values['REV-01']}", "K-IFRS 제1115호")
+    if "INT-01" in values:
+        add_signal("INT-01", "총자산 대비 무형자산·영업권 비중이 높음",
+                   f"무형자산·영업권 비중 {values['INT-01']}", "K-IFRS 제1038호 / 제1036호")
+    if "INV-01" in values:
+        add_signal("INV-01", "재고 증가율이 매출 증가율을 크게 상회",
+                   f"증가율 격차 {values['INV-01']}", "K-IFRS 제1002호")
+    if "INV-02" in values:
+        add_signal("INV-02", "재고자산회전율 하락",
+                   f"전년 대비 {values['INV-02']} 하락", "K-IFRS 제1002호")
 
     columns = [
         "기업", "사업모델", "규칙",

@@ -1,7 +1,10 @@
 
 from pathlib import Path
 from numbers import Real
+
 import pandas as pd
+
+from src.rule_evaluation import evaluate_rules
 
 
 def format_value(value):
@@ -50,7 +53,8 @@ def save_company_report(
     output_path,
     receipt_no=None,
     metric_details=None,
-    audit_reviews=None
+    audit_reviews=None,
+    evaluations=None
 ):
     """기업별 재무·감사 분석 결과를 Markdown으로 저장"""
 
@@ -95,6 +99,10 @@ def save_company_report(
         ["검토항목", "재무지표", "지표값", "계산상태", "검증목적"]
     )
 
+    if evaluations is None:
+        evaluations = evaluate_rules(row, metric_details)
+    evaluation_table = markdown_table(evaluations, evaluations.columns)
+
     risk_table = markdown_table(
         risk_df,
         ["규칙", "검토우선순위", "검토 신호", "근거", "관련 기준"]
@@ -134,7 +142,12 @@ def save_company_report(
 ## 3. 사업모델별 중점 검토항목
 
 {focus_table}
-## 4. 규칙 기반 추가 검토 신호
+## 4. 규칙별 평가 결과
+
+{evaluation_table}
+기준 충족 규칙만 추가 검토 신호와 PBC에 반영. 계산 불가는 회계오류나 정상 여부에 대한 판단을 의미하지 않음
+
+### 추가 검토 신호
 
 {risk_table}
 탐지된 신호 수: {len(risk_df)}건

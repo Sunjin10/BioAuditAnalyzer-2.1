@@ -1,142 +1,118 @@
+"""저장된 2025년 연결 공시에서 기업별 분석 및 기존 비교표 재생성"""
 
 from pathlib import Path
+
 import pandas as pd
 
-from src.financial_metrics import calculate_metrics
-from src.intangible_accounts import METRIC
-from src.risk_engine import build_risk_report
-from src.pbc_engine import build_pbc_report
+from scripts.company_analysis import MODELS, analyze_company
+from src.financial_metrics import (
+    average_inventory, get_amount, growth_rate, safe_ratio, to_eok,
+)
+from src.intangible_accounts import METRIC, resolve_balance
+from src.rule_evaluation import (
+    INVENTORY, MET, PRIOR_TURNOVER, REVENUE, TURNOVER, UNKNOWN,
+)
 
-
-# 프로젝트 및 출력 폴더
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = PROJECT_ROOT / "outputs"
 
 
-def load_csv(filename):
-    """저장된 CSV 파일 읽기"""
-    path = OUTPUT_DIR / filename
-
-    if not path.exists():
-        raise FileNotFoundError(f"파일 없음: {path}")
-
-    return pd.read_csv(path, encoding="utf-8-sig")
-
-
 def prepare_metrics():
-    """기업별 위험 탐지 입력 데이터 구성"""
+    """노트북에서 사용할 일괄 분석 입력값 조회"""
+    return pd.read_csv(OUTPUT_DIR / "engine_inputs_2025.csv", encoding="utf-8-sig")
 
-    kpis = load_csv("financial_kpis_2025.csv")
-    growth = load_csv("financial_growth_2025.csv")
-    inventory = load_csv("inventory_analysis.csv")
 
-    # 재고자산 증가율
-    inventory_growth = growth.loc[
-        growth["계정"] == "재고자산",
-        ["기업", "증가율(%)", "재무제표 기준"]
-    ].rename(columns={
-        "증가율(%)": "재고증가율(%)"
-    })
+def comparison_rows(company, result):
+    raw = result["raw"]
+    metrics = result["metrics"].iloc[0]
 
-    # 세 데이터 결합
-    metrics = (
-        kpis[["기업", "매출증가율(%)"]]
-        .merge(
-            inventory_growth,
-            on="기업",
-            validate="one_to_one"
-        )
-        .merge(
-            inventory[
-                ["기업", "2024년 회전율", "2025년 회전율"]
-            ],
-            on="기업",
-            validate="one_to_one"
-        )
-    )
+    def previous(account):
+        return get_amount(raw, account, "frmtrm_amount")
 
-    if metrics.empty:
-        raise ValueError("분석할 기업 데이터 없음")
+    sales = previous("매출액")
+    kpi = {
+        "기업": company, "매출액_2025(억)": metrics["매출액(억 원)"],
+        "매출액_2024(억)": to_eok(sales), REVENUE: metrics[REVENUE],
+        "영업이익_2025(억)": metrics["영업이익(억 원)"],
+        "영업이익률_2025(%)": metrics["영업이익률(%)"],
+        "영업이익률_2024(%)": safe_ratio(previous("영업이익"), sales, 100),
+    }
+    inventory = {
+        "기업": company, "2024년 회전율": metrics[PRIOR_TURNOVER],
+        "2025년 회전율": metrics[TURNOVER],
+        "2025년 매출원가(억)": to_eok(get_amount(raw, "매출원가", "thstrm_amount")),
+        "2025년 평균재고(억)": to_eok(average_inventory(
+            previous("재고자산"), get_amount(raw, "재고자산", "thstrm_amount"))),
+    }
+    growth = []
+    for account in ("자산총계", "재고자산", "무형자산·영업권 합계"):
+        if account == "무형자산·영업권 합계":
+            now = resolve_balance(raw, "thstrm_amount").amount
+            prior = resolve_balance(raw, "frmtrm_amount").amount
+        else:
+            now, prior = get_amount(raw, account, "thstrm_amount"), previous(account)
+        growth.append({
+            "기업": company, "계정": account, "2025년(억 원)": to_eok(now),
+            "2024년(억 원)": to_eok(prior), "증가율(%)": growth_rate(now, prior),
+            "재무제표 기준": "연결(CFS)", "자료": "OpenDART 2025년 사업보고서",
+        })
+    return kpi, inventory, growth
 
-    if metrics.isna().any().any():
-        raise ValueError("위험 탐지 입력 데이터에 결측값 포함")
 
-    # 요약 CSV의 무형자산 계정명만으로 영업권 포함 여부 확인 불가
-    ratios = []
-    scopes = metrics.pop("재무제표 기준").str.extract(r"\((CFS|OFS)\)", expand=False)
-    for company, scope in zip(metrics["기업"], scopes):
-        path = OUTPUT_DIR / f"{company}_2025_{scope}_raw.csv"
-        if pd.isna(scope) or not path.exists():
-            ratios.append(None)
-            continue
-        raw = pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8-sig")
-        frame = calculate_metrics(raw, company, 2025, scope)
-        ratios.append(frame.iloc[0][METRIC])
-    metrics[METRIC] = ratios
-    return metrics
+def write_comparisons(results, output_dir):
+    def save(frame, *names):
+        for name in names:
+            frame.to_csv(output_dir / f"{name}.csv", index=False, encoding="utf-8-sig")
+
+    def combined(key):
+        return pd.concat([item[key] for item in results.values()], ignore_index=True)
+
+    rows = [comparison_rows(company, item) for company, item in results.items()]
+    save(pd.DataFrame([r[0] for r in rows]).round(2), "financial_kpis_2025")
+    save(pd.DataFrame([r[1] for r in rows]).round(3), "inventory_analysis")
+    save(pd.DataFrame([row for r in rows for row in r[2]]).round({"증가율(%)": 2}),
+         "financial_growth_2025")
+    metrics = combined("metrics")
+    save(metrics[["기업", "재무제표기준", REVENUE, "영업이익률(%)", "부채비율(%)",
+                  "유동비율(%)", INVENTORY, TURNOVER, METRIC]].round(2), "biotech_comparison_2025")
+    save(metrics[["기업", REVENUE, INVENTORY, PRIOR_TURNOVER, TURNOVER, METRIC]].rename(
+        columns={PRIOR_TURNOVER: "2024년 회전율", TURNOVER: "2025년 회전율"}), "engine_inputs_2025")
+
+    screen = combined("screen")
+    view = screen[["기업", "재무제표기준"]].copy()
+    for field, label in [("당기합계(원)", "2025 합계(억 원)"), ("전기합계(원)", "2024 합계(억 원)"),
+                         ("증감액(원)", "증감액(억 원)")]:
+        view[label] = screen[field] / 100_000_000
+    view["증감률(%)"] = screen["증감률(%)"]
+    view["총자산 대비 비중(%)"] = screen["총자산대비비중(%)"]
+    view["INT-01"] = screen["INT-01"]
+    save(view.round(2), "intangible_risk_screen_2025")
+    view["INT-02"] = screen["INT-02"]
+    view["검토관점"] = [
+        "·".join(label for label, state in zip(("비중", "증가"), states) if state == MET)
+        or (UNKNOWN if UNKNOWN in states else "기준 미충족")
+        for states in zip(view["INT-01"], view["INT-02"])
+    ]
+    save(view.round(2), "intangible_change_screen_2025")
+
+    risk = combined("risk")[["기업", "규칙", "검토 신호", "근거", "관련 기준"]]
+    pbc = combined("pbc")
+    save(risk, "audit_risk_report_final", "audit_risk_report_modular")
+    save(pbc, "pbc_request_list", "pbc_request_list_final", "pbc_request_list_modular")
+    requests = pbc.groupby(["기업", "규칙"], as_index=False).agg(
+        **{"추천 PBC": ("요청자료", " / ".join), "검증방법": ("검증절차", " / ".join)})
+    report = risk.merge(requests, how="left", on=["기업", "규칙"], validate="one_to_one")
+    save(report, "audit_risk_report", "audit_risk_signals")
 
 
 def main():
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
-    # 1. 분석 입력 데이터 준비
-    metrics = prepare_metrics()
-
-    # 2. 감사 검토 신호 탐지
-    risk_report = build_risk_report(metrics)
-
-    # 3. PBC 추천
-    pbc_report = build_pbc_report(risk_report)
-
-    # 4. 기존 분석 결과와 비교
-    old_path = OUTPUT_DIR / "audit_risk_report.csv"
-
-    if old_path.exists():
-        old_report = pd.read_csv(
-            old_path, encoding="utf-8-sig"
-        )
-
-        old_keys = set(zip(
-            old_report["기업"], old_report["규칙"]
-        ))
-        new_keys = set(zip(
-            risk_report["기업"], risk_report["규칙"]
-        ))
-
-        # 합계 미확인 기업은 과거 INT-01 판정과 비교 불가
-        for company in metrics.loc[metrics[METRIC].isna(), "기업"]:
-            old_keys.discard((company, "INT-01"))
-            print(f"{company}: 무형자산·영업권 비중 계산 불가, INT-01 비교 제외")
-
-        if old_keys != new_keys:
-            raise AssertionError(
-                f"탐지 결과 차이: "
-                f"기존에만 있음={old_keys - new_keys}, "
-                f"신규에만 있음={new_keys - old_keys}"
-            )
-
-        print("기존 탐지 결과와 비교 검증 통과")
-
-    # 5. 분석 결과 저장
-    metrics.to_csv(
-        OUTPUT_DIR / "engine_inputs_2025.csv",
-        index=False, encoding="utf-8-sig"
-    )
-
-    risk_report.to_csv(
-        OUTPUT_DIR / "audit_risk_report_final.csv",
-        index=False, encoding="utf-8-sig"
-    )
-
-    pbc_report.to_csv(
-        OUTPUT_DIR / "pbc_request_list_final.csv",
-        index=False, encoding="utf-8-sig"
-    )
-
-    print("분석 기업:", len(metrics), "개")
-    print("검토 신호:", len(risk_report), "건")
-    print("추천 PBC:", len(pbc_report), "건")
-    print("최종 보고서 저장 완료!")
+    results = {}
+    for company, model in MODELS.items():
+        prefix = f"{company}_2025_CFS"
+        results[company] = analyze_company(
+            OUTPUT_DIR / f"{prefix}_raw.csv", company, 2025, "CFS", model,
+            OUTPUT_DIR, PROJECT_ROOT / "reports" / f"{prefix}_report.md")
+    write_comparisons(results, OUTPUT_DIR)
 
 
 if __name__ == "__main__":

@@ -185,7 +185,7 @@ class IntangibleMappingTests(unittest.TestCase):
                     screen = company["intangible"]
                     self.assertEqual(screen["당기합계(원)"], expected)
                     self.assertEqual(company["metrics"][METRIC], 15 if expected else None)
-                    self.assertEqual(screen["INT-02"], "발생" if expected else "계산 불가")
+                    self.assertEqual(screen["INT-02"], "기준 충족" if expected else "계산 불가")
                     self.assertEqual(len(company["risk"]), 2 if expected else 0)
                     report = root / "dist" / "downloads" / "대웅제약_2025_CFS_report.md"
                     self.assertIn(screen["당기 산출 근거"], report.read_text())
