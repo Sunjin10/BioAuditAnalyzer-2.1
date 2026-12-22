@@ -1,7 +1,9 @@
-"""재무상태표의 기간별 무형자산·영업권 합계와 원본 계정 추적"""
+"""재무상태표의 기간별 영업권 제외 무형자산과 원본 계정 추적"""
 
+import json
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
 import pandas as pd
 
@@ -10,7 +12,11 @@ TOTAL = "IntangibleAssetsAndGoodwill"
 OTHER = "IntangibleAssetsOtherThanGoodwill"
 GOODWILL = "Goodwill"
 LABELS = {TOTAL: "무형자산·영업권 합계", OTHER: "영업권 제외 무형자산", GOODWILL: "영업권"}
-METRIC = "무형자산·영업권비중(%)"
+METRIC = "영업권 제외 무형자산 비중(%)"
+
+DATA = Path(__file__).resolve().parents[1] / "data"
+NOTES = json.loads((DATA / "goodwill_notes.json").read_text(encoding="utf-8"))
+SOURCES = json.loads((DATA / "review_sources.json").read_text(encoding="utf-8"))
 
 
 @dataclass(frozen=True)
@@ -20,8 +26,44 @@ class Balance:
     sources: tuple[pd.Series, ...] = ()
 
 
-def resolve_balance(raw, period):
-    """합산 표준계정 우선 사용, 구성 계정은 대사 또는 별도 표시 시 합산"""
+def note_goodwill(row, period, total, scope, year):
+    """동일 공시의 연결 주석에서 수동 확인한 영업권 장부금액만 사용"""
+    receipt = str(row.get("rcept_no", ""))
+    note = NOTES.get(receipt)
+    if not note:
+        return Balance(None, "동일 접수번호의 영업권 주석 미확인")
+    if scope is None:
+        scope = str(row.get("fs_div"))
+    if scope != note["scope"] or scope != "CFS" or str(row.get("fs_div", scope)) != scope:
+        return Balance(None, "영업권 주석과 연결 범위 일치 여부 미확인")
+    if any(str(row.get(key, "")) != note[key] for key in ("corp_code", "bsns_year", "reprt_code")):
+        return Balance(None, "영업권 주석과 기업·사업연도·보고서 불일치")
+    if str(row.get("currency")) not in ("KRW", "원"):
+        return Balance(None, "본표 원화 단위 미확인")
+    sources = [s for s in SOURCES.get(receipt, []) if s["kind"] == "intangible"]
+    if (len(sources) != 1 or sources[0]["receipt"] != receipt
+            or sources[0]["title"] != note["title"] or sources[0]["sha256"] != note["sha256"]):
+        return Balance(None, "연결 무형자산 주석 출처 또는 원문 해시 불일치")
+    offset = {"thstrm_amount": 0, "frmtrm_amount": 1, "bfefrmtrm_amount": 2}[period]
+    fiscal_year = int(year if year is not None else note["bsns_year"]) - offset
+    entry = note["periods"].get(str(fiscal_year))
+    if not entry or entry["term"] != str(row.get(period.replace("_amount", "_nm"))):
+        return Balance(None, "영업권 주석과 본표 표시 기간 불일치")
+    if entry["combinedWon"] != total:
+        return Balance(None, "주석 검토 시 대사한 본표 합산 금액과 불일치")
+    amount = entry.get("goodwill")
+    scale = {"천 원": 1000, "원": 1}.get(note["unit"])
+    if type(amount) is not int or amount < 0 or not scale:
+        return Balance(None, "주석 영업권 장부금액 또는 단위 미확인")
+    detail = (f"DART {receipt} · {note['title']} · {note['table']} · "
+              f"{fiscal_year}년 말({entry['position']}) {amount:,}{note['unit']}")
+    if scale == 1000:
+        detail += f" × 1,000 = {amount * scale:,}원"
+    return Balance(amount * scale, detail)
+
+
+def resolve_balance(raw, period, *, scope=None, year=None):
+    """영업권 제외 계정 우선 사용, 합산 계정은 영업권 장부금액 확인 후 차감"""
     bs = raw.loc[raw["sj_div"].eq("BS")]
     rows = {}
     amounts = {}
@@ -63,19 +105,27 @@ def resolve_balance(raw, period):
 
     if TOTAL in amounts:
         total = amounts[TOTAL]
-        detail = "합산 계정 사용 · " + describe(TOTAL)
+        if any(amount > total for amount in amounts.values()):
+            return Balance(None, "구성 계정 금액이 합산 계정 금액 초과")
         if OTHER in amounts and GOODWILL in amounts:
             parts = amounts[OTHER] + amounts[GOODWILL]
             if total != parts:
                 return Balance(None, f"합산 계정 {total:,}원과 구성 계정 합계 {parts:,}원 불일치")
-            detail += " · 구성 계정 합계 일치"
-        elif any(amount > total for amount in amounts.values()):
-            return Balance(None, "구성 계정 금액이 합산 계정 금액 초과")
-        return Balance(total, detail, (rows[TOTAL],))
 
-    missing = [LABELS[key] for key in (OTHER, GOODWILL) if key not in amounts]
-    if missing:
-        return Balance(None, " · ".join(missing) + " 표준계정 또는 금액 없음")
-    total = amounts[OTHER] + amounts[GOODWILL]
-    detail = f"개별 계정 합산 · {describe(OTHER)} + {describe(GOODWILL)} = {total:,}원"
-    return Balance(total, detail, (rows[OTHER], rows[GOODWILL]))
+    if OTHER in amounts:
+        return Balance(amounts[OTHER], "영업권 제외 본표 계정 · " + describe(OTHER), (rows[OTHER],))
+    if TOTAL not in amounts:
+        return Balance(None, "영업권 제외 무형자산 및 합산 계정 금액 미확인")
+
+    if GOODWILL in amounts:
+        goodwill = Balance(amounts[GOODWILL], describe(GOODWILL), (rows[GOODWILL],))
+    else:
+        goodwill = note_goodwill(rows[TOTAL], period, total, scope, year)
+        if goodwill.amount is None:
+            return goodwill
+    if goodwill.amount > total:
+        return Balance(None, "영업권 장부금액이 합산 계정 금액 초과")
+    amount = total - goodwill.amount
+    detail = (f"본표 {describe(TOTAL)} · 차감 근거 {goodwill.detail} · "
+              f"영업권 제외 {total:,} − {goodwill.amount:,} = {amount:,}원")
+    return Balance(amount, detail, (rows[TOTAL], *goodwill.sources))

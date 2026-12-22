@@ -62,7 +62,7 @@ def process_company(company, year, *, raw_path=None):
         encoding="utf-8-sig"
     )
 
-    result = analyze_intangible_change(raw)
+    result = analyze_intangible_change(raw, scope=fs_div, year=year)
 
     # 기존 프로그램의 저장 비율과 교차 검증
     metrics_path = output_dir / (
@@ -82,7 +82,7 @@ def process_company(company, year, *, raw_path=None):
     if pd.isna(saved) != (ratio is None) or (
         ratio is not None and abs(Decimal(str(saved)) - ratio) >= Decimal("0.02")
     ):
-        raise ValueError(f"{company}: 기존 무형자산·영업권 비중과 불일치, 기본 분석 재실행 필요")
+        raise ValueError(f"{company}: 기존 영업권 제외 무형자산 비중과 불일치, 기본 분석 재실행 필요")
 
     screen_path = export_intangible(company, year, fs_div, output_dir, prefix, result)
     append_intangible_section(report_dir / f"{prefix}_report.md", result)
@@ -96,8 +96,8 @@ def export_intangible(company, year, fs_div, output_dir, prefix, result):
         "기업": company,
         "사업연도": year,
         "재무제표기준": fs_div,
-        "당기합계(원)": result["current"],
-        "전기합계(원)": result["previous"],
+        "당기 영업권 제외 무형자산(원)": result["current"],
+        "전기 영업권 제외 무형자산(원)": result["previous"],
         "증감액(원)": result["change"],
         "증감률(%)": result["change_rate"],
         "총자산대비비중(%)": ratio,
@@ -128,7 +128,7 @@ def export_intangible(company, year, fs_div, output_dir, prefix, result):
             {
                 "기업": company,
                 "규칙": "INT-02",
-                "요청자료": "무형자산·영업권 증감명세서",
+                "요청자료": "영업권 제외 무형자산 증감명세서",
                 "검증목적": "당기 증가 원인 및 잔액 구성 파악",
                 "검증절차": (
                     "기초잔액, 취득, 처분, 상각, "
@@ -168,22 +168,22 @@ def append_intangible_section(report_path, result):
         raise FileNotFoundError(report_path)
 
     if result["int02"] is None:
-        opinion = ("전기 합계 0원으로 증감률 계산 불가" if result["previous"] == 0
-                   else "당기 또는 전기 합계 확인 필요")
+        opinion = ("전기 잔액 0원으로 증감률 계산 불가" if result["previous"] == 0
+                   else "당기 또는 전기 잔액 확인 필요")
     elif result["int02"]:
-        opinion = "무형자산·영업권 합계의 증가 구성 및 인식 근거 추가 확인"
+        opinion = "영업권 제외 무형자산의 증가 구성 및 인식 근거 추가 확인"
     else:
         opinion = "설정된 INT-02 증가 조건 미충족"
 
-    section = f"""## 무형자산·영업권 분석 (INT-01·INT-02)
+    section = f"""## 영업권 제외 무형자산 분석 (INT-01·INT-02)
 
 | 검토 항목 | 결과 |
 |---|---:|
-| 당기 합계 | {format_number(result["current"], "억 원")} |
-| 전기 합계 | {format_number(result["previous"], "억 원")} |
+| 당기 잔액 | {format_number(result["current"], "억 원")} |
+| 전기 잔액 | {format_number(result["previous"], "억 원")} |
 | 증감액 | {format_number(result["change"], "억 원")} |
 | 증감률 | {format_number(result["change_rate"])} |
-| 무형자산·영업권 비중 | {format_number(ratio)} |
+| 영업권 제외 무형자산 비중 | {format_number(ratio)} |
 | INT-01 | {status(result["int01"])} |
 | INT-02 | {status(result["int02"])} |
 
@@ -193,7 +193,7 @@ def append_intangible_section(report_path, result):
 **INT-02 검토 의견:** {opinion}
 
 **확인자료 추천** · {
-    "무형자산·영업권 증감명세서, 주요 증가분 증빙"
+    "영업권 제외 무형자산 증감명세서, 주요 증가분 증빙"
     if result["int02"]
     else "INT-02에 따른 추가 확인자료 없음"
 }

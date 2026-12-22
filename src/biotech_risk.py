@@ -53,8 +53,8 @@ def build_biotech_risk_report(
         add_signal("REV-01", "매출액의 큰 폭 증가",
                    f"매출 증가율 {values['REV-01']}", "K-IFRS 제1115호")
     if "INT-01" in values:
-        add_signal("INT-01", "총자산 대비 무형자산·영업권 비중이 높음",
-                   f"무형자산·영업권 비중 {values['INT-01']}", "K-IFRS 제1038호 / 제1036호")
+        add_signal("INT-01", "총자산 대비 영업권 제외 무형자산 비중이 높음",
+                   f"영업권 제외 무형자산 비중 {values['INT-01']}", "K-IFRS 제1038호 / 제1036호")
     if "INV-01" in values:
         add_signal("INV-01", "재고 증가율이 매출 증가율을 크게 상회",
                    f"증가율 격차 {values['INV-01']}", "K-IFRS 제1002호")

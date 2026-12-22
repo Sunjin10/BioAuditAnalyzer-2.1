@@ -28,7 +28,7 @@ def balances():
         ("IS", "ifrs-full_CostOfSales", "매출원가", 5035, 4000, 0),
         ("BS", "ifrs-full_Inventories", "재고자산", 330, 200, 200),
         ("BS", "ifrs-full_Assets", "자산총계", 1400000000000, 1400000000000, 0),
-        ("BS", "ifrs-full_IntangibleAssetsAndGoodwill", "무형자산",
+        ("BS", "ifrs-full_IntangibleAssetsOtherThanGoodwill", "무형자산",
          210000000000, 200000000000, 0),
     ], columns=["sj_div", "account_id", "account_nm", "thstrm_amount",
                 "frmtrm_amount", "bfefrmtrm_amount"]).astype(str)
@@ -129,8 +129,8 @@ class EvaluationTests(unittest.TestCase):
 
     def test_saved_dashboard_and_reports_reconcile(self):
         expected = {
-            "대웅제약": ({"INT-01", "INT-02"}, 5),
-            "셀트리온": ({"INT-01", "INV-02"}, 7),
+            "대웅제약": ({"INT-02"}, 2),
+            "셀트리온": ({"INT-02", "INV-02"}, 5),
             "알테오젠": ({"REV-01", "INV-01", "INV-02", "INT-01"}, 11),
             "유한양행": ({"INV-02", "INT-02"}, 5),
         }

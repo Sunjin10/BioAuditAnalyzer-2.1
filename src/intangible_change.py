@@ -5,10 +5,10 @@ from src.intangible_accounts import resolve_balance
 from src.rule_evaluation import INT01_LIMIT, INT02_AMOUNT, INT02_RATE
 
 
-def analyze_intangible_change(raw):
+def analyze_intangible_change(raw, *, scope=None, year=None):
     """당기 비중과 전기 대비 증감의 계산 가능 여부를 독립적으로 판정"""
-    now = resolve_balance(raw, "thstrm_amount")
-    prior = resolve_balance(raw, "frmtrm_amount")
+    now = resolve_balance(raw, "thstrm_amount", scope=scope, year=year)
+    prior = resolve_balance(raw, "frmtrm_amount", scope=scope, year=year)
     current = now.amount
     previous = prior.amount
     assets = get_amount(raw, "자산총계", "thstrm_amount")

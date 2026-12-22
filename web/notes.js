@@ -30,7 +30,6 @@ export function manualAnalysis(company, {panel, fixed, signed, escapeHtml, downl
   const total = now.inventory-prev.inventory;
   const main = changes.filter(c=>["상품","원재료"].includes(c.name)).reduce((a,c)=>a+c.delta,0);
   const inv = company.inventoryWon;
-  const asset = company.intangible;
   const signedWon = n => n.toLocaleString("ko-KR", {signDisplay:"exceptZero"})+"원";
   const gap = (thousand, won) => signedWon(thousand*1000-won);
   const bars = [...changes].sort((a,b)=>b.delta-a.delta).map(({name,delta})=>{
@@ -61,7 +60,7 @@ export function manualAnalysis(company, {panel, fixed, signed, escapeHtml, downl
   <div class="table-scroll"><table class="rows checks"><thead><tr><th>대사 항목</th><th>${prev.year}년</th><th>${now.year}년</th><th>검토 결과</th></tr></thead>
   <tbody>
     <tr><th>재고자산 · 주석 − 본표</th><td>${gap(prev.inventory,inv[0])}</td><td>${gap(now.inventory,inv[1])}</td><td>천 원 반올림 일치</td></tr>
-    <tr><th>무형자산·영업권 · 주석 − 본표</th><td>${gap(prev.intangibles,asset["전기합계(원)"])}</td><td>${gap(now.intangibles,asset["당기합계(원)"])}</td><td>천 원 반올림 일치</td></tr>
+    <tr><th>무형자산·영업권 · 주석 − 본표</th><td>${gap(prev.intangibles,prev.combinedWon)}</td><td>${gap(now.intangibles,now.combinedWon)}</td><td>천 원 반올림 일치</td></tr>
     <tr><th>개발비 · 프로젝트 합계 − 변동표</th>${periods.map(p=>`<td>${p.projectGap.toLocaleString("ko-KR",{signDisplay:"exceptZero"})}천 원</td>`).join("")}<td>차이 원인 미확인</td></tr>
     <tr><th>재고자산 비용 인식액 − 매출원가</th><td>${signed(prev.costGapWon/1e8)}억 원</td><td>${signedWon(now.costGapWon)}</td><td>전기 차이 원인 미확인</td></tr>
   </tbody></table></div>

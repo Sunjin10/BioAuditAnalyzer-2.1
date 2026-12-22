@@ -15,7 +15,7 @@ def make_raw(current, previous, assets):
         {
             "sj_div": "BS",
             "account_id": (
-                "ifrs-full_IntangibleAssetsAndGoodwill"
+                "ifrs-full_IntangibleAssetsOtherThanGoodwill"
             ),
             "thstrm_amount": str(current),
             "frmtrm_amount": str(previous)

@@ -65,8 +65,8 @@ class MetricDetailsTests(unittest.TestCase):
         self.raw.loc[self.raw["account_nm"] == "매출액", "frmtrm_amount"] = "-"
         metrics, details = self.calculate()
         self.assertEqual(details["매출증가율(%)"], "전기 매출액 금액 없음")
-        self.assertEqual(details["무형자산·영업권비중(%)"],
-                         "영업권 제외 무형자산 · 영업권 표준계정 또는 금액 없음")
+        self.assertEqual(details["영업권 제외 무형자산 비중(%)"],
+                         "영업권 제외 무형자산 및 합산 계정 금액 미확인")
         self.assertTrue(pd.isna(metrics.iloc[0]["매출증가율(%)"]))
 
     def test_zero_and_negative_denominators_have_reasons(self):

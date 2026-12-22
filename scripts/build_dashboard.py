@@ -24,7 +24,7 @@ def records(frame):
 
 
 
-def build_financial_statements(raw, year):
+def build_financial_statements(raw, year, scope=None):
     """2025년 보고서의 비교표시 열을 연도별 본표로 제공"""
     periods = [(year - 2, "bfefrmtrm_amount"),
                (year - 1, "frmtrm_amount"), (year, "thstrm_amount")]
@@ -75,7 +75,7 @@ def build_financial_statements(raw, year):
             if period_year == year else ""
         )
         frame, details = calculate_metrics(
-            shifted, "", period_year, "", with_details=True)
+            shifted, "", period_year, scope, with_details=True)
         ratios.append({"year": period_year,
                        "values": records(frame)[0], "details": details})
     return {"years": [value for value, _ in periods],
@@ -127,6 +127,8 @@ def manual_note_data(downloads, prefix, receipt, raw):
     components = [r for r in balances if r["항목"] != "합계"]
     cost, = [r for r in inventory if r["항목"] == "비용으로 인식한 재고자산의 금액"]
     assets = read("intangibles")
+    combined = raw.loc[(raw["sj_div"] == "BS") &
+                       (raw["account_id"] == "ifrs-full_IntangibleAssetsAndGoodwill")]
     projects = read("development")
     trial, = [r for r in projects if "DWP16001304" in r["공시 항목"]]
     periods = []
@@ -137,6 +139,7 @@ def manual_note_data(downloads, prefix, receipt, raw):
             "year": year,
             "inventory": int(total[f"{year}년 금액"]),
             "allowanceRate": -int(total[f"{year}년 평가충당금"]) * 100 / int(total[f"{year}년 총장부금액"]),
+            "combinedWon": int(combined[field].item()),
             "intangibles": int(by_name["무형자산 합계"]["기말"]),
             "development": {k: int(development[k]) for k in ("기초", "취득", "상각", "손상", "기말")},
             "projectGap": sum(int(r[f"{year}년 순장부금액"]) for r in projects) - int(development["기말"]),
@@ -181,7 +184,7 @@ def build_dashboard(destination):
         companies.append({
             "id": prefix, "name": company, "year": year, "scope": scope,
             "business": content["businesses"][company],
-            "financials": build_financial_statements(result["raw"], year),
+            "financials": build_financial_statements(result["raw"], year, scope),
             "model": model, "metrics": records(result["metrics"])[0], "details": result["details"],
             "focus": records(result["focus"]), "risk": records(result["risk"]), "pbc": records(result["pbc"]),
             "auditReviews": result["reviews"], "evaluations": records(result["evaluations"]),

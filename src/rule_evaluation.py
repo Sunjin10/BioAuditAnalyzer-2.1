@@ -84,12 +84,12 @@ def evaluate_rules(row, details=None, intangible=None, *, revenue_limit=50,
     add("INV-02", "재고자산회전율 하락률", decline, decline_limit, why)
 
     ratio = _number(intangible["ratio"] if intangible is not None else row.get(METRIC))
-    add("INT-01", "총자산 대비 무형자산·영업권 비중", ratio, ratio_limit, reason(METRIC))
+    add("INT-01", "총자산 대비 영업권 제외 무형자산 비중", ratio, ratio_limit, reason(METRIC))
 
     change = rate = None
     why = []
     if intangible is None:
-        why.append("무형자산·영업권 증감 자료 없음")
+        why.append("영업권 제외 무형자산 증감 자료 없음")
     else:
         change = intangible["change"]
         rate = intangible["change_rate"]
@@ -97,11 +97,11 @@ def evaluate_rules(row, details=None, intangible=None, *, revenue_limit=50,
             if intangible[key] is None:
                 why.append(f"{name} {intangible[key + '_detail']}")
         if intangible["previous"] == 0:
-            why.append("전기 무형자산·영업권 합계 0원으로 증감률 계산 불가")
+            why.append("전기 영업권 제외 무형자산 0원으로 증감률 계산 불가")
 
     amount = None if change is None else Decimal(change) / EOK
     rows.append({
-        "규칙": "INT-02", "평가 항목": "무형자산·영업권 증감액 및 증감률",
+        "규칙": "INT-02", "평가 항목": "영업권 제외 무형자산 증감액 및 증감률",
         "실제 계산값": (f"{_display(amount, INT02_AMOUNT / EOK, '억 원')} / "
                      f"{_display(rate, INT02_RATE, '%')}"),
         "탐지 임계값": f"{INT02_AMOUNT / EOK}억 원 이상 및 {INT02_RATE}% 이상",
