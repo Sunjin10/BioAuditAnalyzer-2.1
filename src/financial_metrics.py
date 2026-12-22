@@ -202,7 +202,7 @@ def calculate_metrics(fs, company, year, fs_div, *, with_details=False):
     prev_inventory = previous("재고자산")
     old_inventory = before_previous("재고자산")
 
-    balance = resolve_balance(fs, "thstrm_amount")
+    balance = resolve_balance(fs, "thstrm_amount", scope=fs_div, year=year)
 
     avg_inventory = average_inventory(
         prev_inventory, inventory
@@ -296,8 +296,8 @@ def calculate_metrics(fs, company, year, fs_div, *, with_details=False):
     }
     if balance.amount is not None:
         calculation = describe_calculation(
-            {"합계": balance.amount, "당기 자산총계": assets},
-            "{합계} ÷ {당기 자산총계} × 100",
+            {"영업권 제외 무형자산": balance.amount, "당기 자산총계": assets},
+            "{영업권 제외 무형자산} ÷ {당기 자산총계} × 100",
             denominator=("당기 자산총계", assets))
         details[METRIC] += " · " + calculation
 

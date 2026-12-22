@@ -1,0 +1,126 @@
+{
+  "20260318001528": {
+    "company": "대웅제약",
+    "corp_code": "00427483",
+    "bsns_year": "2025",
+    "reprt_code": "11011",
+    "scope": "CFS",
+    "title": "14. 무형자산 (연결)",
+    "sha256": "6101b2654aaf48f37967baaaadb9b081a15a0b5360b06fa1dd71afda6419b51e",
+    "table": "무형자산 변동표 · 영업권",
+    "unit": "천 원",
+    "periods": {
+      "2025": {
+        "term": "제 24 기",
+        "position": "당기 기말",
+        "combinedWon": 367524104127,
+        "goodwill": 60848079
+      },
+      "2024": {
+        "term": "제 23 기",
+        "position": "전기 기말",
+        "combinedWon": 346709769278,
+        "goodwill": 60848079
+      },
+      "2023": {
+        "term": "제 22 기",
+        "position": "전기 기초",
+        "combinedWon": 297484820206,
+        "goodwill": 60848079
+      }
+    }
+  },
+  "20260312001236": {
+    "company": "유한양행",
+    "corp_code": "00145109",
+    "bsns_year": "2025",
+    "reprt_code": "11011",
+    "scope": "CFS",
+    "title": "17. 무형자산 (연결)",
+    "sha256": "b1c6496402b8b69356b1fb787bd9dd97646cba1267480c4737a0f0dc3aef429f",
+    "table": "무형자산 세부 정보 · 영업권 순장부가액",
+    "unit": "천 원",
+    "periods": {
+      "2025": {
+        "term": "제 103 기",
+        "position": "당기 기말",
+        "combinedWon": 299740996675,
+        "goodwill": 115067238
+      },
+      "2024": {
+        "term": "제 102 기",
+        "position": "전기 기말",
+        "combinedWon": 284752121733,
+        "goodwill": 115067238
+      },
+      "2023": {
+        "term": "제 101 기",
+        "position": "전기 기초",
+        "combinedWon": 290850554749,
+        "goodwill": 118154416
+      }
+    }
+  },
+  "20260323001596": {
+    "company": "알테오젠",
+    "corp_code": "00989619",
+    "bsns_year": "2025",
+    "reprt_code": "11011",
+    "scope": "CFS",
+    "title": "13. 무형자산 (연결)",
+    "sha256": "b98bda507c9cc544dd4e195831e4b98329da61c3b6a2e3a5e530dae0d5594438",
+    "table": "무형자산 및 영업권 변동표 · 영업권",
+    "unit": "원",
+    "periods": {
+      "2025": {
+        "term": "제 18 기",
+        "position": "당기 기말",
+        "combinedWon": 120119431975,
+        "goodwill": 0
+      },
+      "2024": {
+        "term": "제 17 기",
+        "position": "전기 기말",
+        "combinedWon": 112138486157,
+        "goodwill": 112983012
+      },
+      "2023": {
+        "term": "제 16 기",
+        "position": "전기 기초",
+        "combinedWon": 89330838664,
+        "goodwill": 112983012
+      }
+    }
+  },
+  "20260316001415": {
+    "company": "셀트리온",
+    "corp_code": "00413046",
+    "bsns_year": "2025",
+    "reprt_code": "11011",
+    "scope": "CFS",
+    "title": "13. 무형자산 (연결)",
+    "sha256": "2f9d3f9223060f71cfc6a04c980d8cea16d696c173a70ea30eaafed62b1d9fd6",
+    "table": "무형자산의 변동내역 · 영업권",
+    "unit": "천 원",
+    "periods": {
+      "2025": {
+        "term": "제 35 기",
+        "position": "당기 기말",
+        "combinedWon": 13778267424696,
+        "goodwill": 11877542835
+      },
+      "2024": {
+        "term": "제 34 기",
+        "position": "전기 기말",
+        "combinedWon": 13701621294208,
+        "goodwill": 11913808945
+      },
+      "2023": {
+        "term": "제 33 기",
+        "position": "전기 기초",
+        "combinedWon": 13290743671157,
+        "goodwill": 11429619420
+      }
+    }
+  }
+}

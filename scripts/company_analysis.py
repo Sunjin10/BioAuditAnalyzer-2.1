@@ -23,7 +23,7 @@ def analyze_company(raw_path, company, year, scope, model, output_dir, report_pa
     prefix = raw_path.stem.removesuffix("_raw")
     receipt = next((value for value in raw.get("rcept_no", []) if value), None)
     metrics, details = calculate_metrics(raw, company, year, scope, with_details=True)
-    intangible = analyze_intangible_change(raw)
+    intangible = analyze_intangible_change(raw, scope=scope, year=year)
     evaluations = evaluate_rules(metrics.iloc[0], details, intangible)
     focus = build_focus_report(metrics, model)
     risk = build_biotech_risk_report(metrics, model, evaluations=evaluations)

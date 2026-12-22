@@ -30,7 +30,7 @@ class AuditReviewTests(unittest.TestCase):
 
     def test_each_signal_has_traceable_inputs_notes_and_evidence(self):
         reviews = self.build()
-        self.assertEqual({r["rule"] for r in reviews}, {"INT-01", "INT-02"})
+        self.assertEqual({r["rule"] for r in reviews}, {"INT-02"})
         for review in reviews:
             self.assertEqual(review["causeStatus"], "원인 판단 대기")
             self.assertTrue(review["evidence"])
@@ -59,12 +59,18 @@ class AuditReviewTests(unittest.TestCase):
 
     def test_missing_receipt_does_not_borrow_other_company_notes(self):
         self.raw = self.raw.drop(columns="rcept_no")
+        with self.assertRaisesRegex(ValueError, "영업권 주석 미확인"):
+            self.build()
+        self.raw.loc[self.raw.account_nm == "무형자산", "account_id"] = "ifrs-full_IntangibleAssetsOtherThanGoodwill"
         for review in self.build():
             self.assertIsNone(review["reportUrl"])
             self.assertEqual(review["sections"], [])
             self.assertEqual(review["sourceStatus"], "관련 주석 확인 대기")
 
     def test_separate_statements_do_not_link_consolidated_notes(self):
+        with self.assertRaisesRegex(ValueError, "연결 범위"):
+            self.build(scope="OFS")
+        self.raw.loc[self.raw.account_nm == "무형자산", "account_id"] = "ifrs-full_IntangibleAssetsOtherThanGoodwill"
         for review in self.build(scope="OFS"):
             self.assertEqual(review["sections"], [])
 

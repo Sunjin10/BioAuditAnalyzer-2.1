@@ -50,7 +50,7 @@ function reviewDetails(rule) {
   const review = current.auditReviews?.find(item => item.rule === rule);
   if (!review) return '<p class="small">회계 검토 근거 확인 대기</p>';
   const inputRows = review.inputs.map(input => `<tr>
-    <th scope="row">${escapeHtml(input.accountName)}<small>${escapeHtml(input.statement)} · ${escapeHtml(input.matchMethod)}</small></th>
+    <th scope="row">${escapeHtml(input.accountName)}<small>${escapeHtml(input.statement)} · ${escapeHtml(input.account === "영업권 제외 무형자산" ? input.accountId : input.matchMethod)}</small></th>
     <td>${input.amounts.map(amount => `<div>${escapeHtml(amount.period)} · ${escapeHtml(formatRawAmount(amount.value))}</div>`).join("")}
     <small>${escapeHtml(input.currency)}</small></td></tr>`).join("");
   const sections = review.sections.map(section => `<article class="review-source">
@@ -77,7 +77,7 @@ function reviewDetails(rule) {
       ${Object.entries(current.details).filter(([key]) => ({
         REV: /매출증가율/, INV: /재고|매출증가율/, INT: /무형자산/
       })[rule.split("-")[0]].test(key)).map(([key,v])=>`<p>${escapeHtml(key)} · ${escapeHtml(v)}</p>`).join("")}
-      ${rule==="INT-02" ? `<p>당기 합계 − 전기 합계 = ${formatRawAmount(current.intangible["증감액(원)"])}원 · 증감액 ÷ 전기 합계 × 100</p>` : ""}
+      ${rule==="INT-02" ? `<p>전기 산출 근거 · ${escapeHtml(current.intangible["전기 산출 근거"])}</p><p>영업권 제외 당기 잔액 − 전기 잔액 = ${formatRawAmount(current.intangible["증감액(원)"])}원 · 증감액 ÷ 전기 잔액 × 100</p>` : ""}
     </details>
     ${sections || '<p class="empty">관련 주석 확인 대기</p>'}
     <details class="source-trace"><summary>원본 추적 정보</summary>
@@ -141,7 +141,7 @@ function comparison() {
     ["영업이익",prev["영업이익(억 원)"],m["영업이익(억 원)"]],
     ["재고자산",...current.inventoryWon.map(won)],
     ["재고자산회전율",m["전기재고자산회전율(회)"],m["재고자산회전율(회)"],"회"],
-    ["무형자산·영업권",won(s["전기합계(원)"]),won(s["당기합계(원)"])]
+    ["영업권 제외 무형자산",won(s["전기 영업권 제외 무형자산(원)"]),won(s["당기 영업권 제외 무형자산(원)"])]
   ];
   if (current.notes) rows.push(["개발비",...current.notes.periods.map(p => p.development.기말 / 1e5)]);
   const max = Math.max(1,...rows.map(([,a,b]) => Math.abs(growth(a,b) ?? 0)));
@@ -238,9 +238,9 @@ function ratioTable() {
   return panel("주요 비율", `<div class="table-scroll"><table class="rows financial-table">
     <thead><tr><th>항목</th>${current.financials.years.map(year => `<th>${year}</th>`).join("")}</tr></thead>
     <tbody>${rows}</tbody></table></div>
-    <details class="source-trace"><summary>무형자산·영업권 비중 산출 근거</summary>
+    <details class="source-trace"><summary>영업권 제외 무형자산 비중 산출 근거</summary>
       ${current.financials.ratios.map(period =>
-        `<p>${period.year}년 · ${escapeHtml(period.details["무형자산·영업권비중(%)"])}</p>`).join("")}
+        `<p>${period.year}년 · ${escapeHtml(period.details["영업권 제외 무형자산 비중(%)"])}</p>`).join("")}
     </details>
     <p class="rule-note">연도별로 저장된 비교금액을 사용해 계산하며 전기·전전기 잔액 부족 시 해당 비율은 계산 불가로 표시</p>`);
 }
@@ -267,7 +267,8 @@ function metrics() {
     const position = headlineIds.indexOf(row.accountId);
     return position < 0 ? headlineIds.length : position;
   };
-  const rows = [...statement.rows].sort((first, second) => rank(first) - rank(second));
+  const rows = statement.rows.map(row => /^ifrs(?:-full)?_IntangibleAssetsAndGoodwill$/.test(row.accountId)
+    ? {...row, name: row.name + " (영업권 포함 본표)"} : row).sort((first, second) => rank(first) - rank(second));
   if (!rows.length) return controls + panel(financialGroups[financialGroup], '<p class="empty">저장된 계정 없음</p>');
   const primaryIds = {income: "ifrs-full_Revenue", balance: "ifrs-full_Assets",
     cash: "ifrs-full_CashFlowsFromUsedInOperatingActivities"};
@@ -319,23 +320,23 @@ function risk() {
   }).join("");
   return `<div class="summary-counts">${counts}</div>${evaluationTable()}<div class="grid2">${panel("추가 검토 신호", renderSignals(current.risk, true),
       `<a class="link-button" href="${download("_audit_review.json")}" download>검토 근거 저장 ↓</a>`)}
-    ${panel("무형자산·영업권 분석 (INT-01·INT-02)", `<table class="rows"><tbody>
-    <tr><td>당기 합계</td><td class="value">${amount(s["당기합계(원)"])}</td></tr>
-    <tr><td>전기 합계</td><td class="value">${amount(s["전기합계(원)"])}</td></tr>
+    ${panel("영업권 제외 무형자산 분석 (INT-01·INT-02)", `<table class="rows"><tbody>
+    <tr><td>당기 잔액</td><td class="value">${amount(s["당기 영업권 제외 무형자산(원)"])}</td></tr>
+    <tr><td>전기 잔액</td><td class="value">${amount(s["전기 영업권 제외 무형자산(원)"])}</td></tr>
     <tr><td>증감액</td><td class="value">${amount(s["증감액(원)"])}</td></tr>
     <tr><td>증감률</td><td class="value">${percent(s["증감률(%)"])}</td></tr>
-    <tr><td>무형자산·영업권 비중</td><td class="value">${percent(s["총자산대비비중(%)"])}</td></tr>
+    <tr><td>영업권 제외 무형자산 비중</td><td class="value">${percent(s["총자산대비비중(%)"])}</td></tr>
     </tbody></table>
     <details class="source-trace"><summary>산출 근거와 검토 기준</summary><p class="rule-note">당기 산출 근거 · ${escapeHtml(s["당기 산출 근거"])}</p>
     <p class="rule-note">전기 산출 근거 · ${escapeHtml(s["전기 산출 근거"])}</p>
-    <p class="rule-note">INT-01은 총자산 대비 무형자산·영업권 비중 15% 이상일 때 발생.
-    전기 합계가 0원이면 증감률 계산 불가.
+    <p class="rule-note">INT-01은 총자산 대비 영업권 제외 무형자산 비중 15% 이상일 때 발생.
+    전기 잔액이 0원이면 증감률 계산 불가.
     INT-02는 증가액 100억 원 이상, 증가율 5% 이상을 모두 충족할 때 발생. 취득·내부개발·사업결합 등 증가 원인 별도 확인</p></details>`)}</div>`;
 }
 const teams = {
   REV: ["매출액", "영업·법무·회계"],
   INV: ["재고자산", "구매·생산·물류·회계"],
-  INT: ["무형자산·영업권", "연구개발·회계·기획"]
+  INT: ["영업권 제외 무형자산", "연구개발·회계·기획"]
 };
 function pbc() {
   return panel("결산 확인자료", `<p class="small">기준을 충족한 규칙과 사업모델에 따른 자동 추천(PBC). 관련 부서는 일반적인 조직 예시이며 실제 업무분장과 자료 보유 여부는 별도 확인 필요</p>
@@ -378,14 +379,14 @@ function filterPbc(query = "") {
 function source() {
   return panel("분석 방법론", `<p>기업명·사업연도·사업모델 지정 → OpenDART 조회 → 표준계정 매핑 및 금액 검증 → 전기 대비 변동 분석 → 규칙 평가 → 확인자료 및 보고서 생성</p>
     <p>연결재무제표 우선 적용. 연결 자료 미제공 시 별도 기준 표시. 기업별 사업모델은 분석 설정값</p>
-    <details><summary>계정 선택과 계산 방식</summary><p>합산 계정 우선 적용. 영업권 제외 무형자산과 영업권이 모두 명시된 경우에만 개별 금액 합산. 중복·불일치·필수 금액 누락 시 계산 불가. 공시상 0원은 그대로 유지</p>
+    <details><summary>계정 선택과 계산 방식</summary><p>영업권 제외 무형자산 계정 우선 적용. 합산 계정만 표시된 경우 동일 공시·기간·연결 범위의 주석에서 수동 확인한 영업권 장부금액 차감. 중복·불일치·필수 금액 누락 시 계산 불가. 공시상 0원은 그대로 유지</p>
     <p>재고자산회전율은 매출원가 ÷ 기초·기말 평균재고. 증감률은 증감액 ÷ 전기 금액 × 100. 전기 금액이 0 이하이면 증가율 계산 불가</p></details>
     <p class="small">공개 공시 기반 검토 지원. 주석 해석은 별도 수동 검토이며 실제 회계처리 판단에는 추가 증빙 필요</p>`) + panel("학습용 검토 기준", `<div class="table-scroll"><table class="rows"><thead><tr><th>규칙</th><th>학습용 탐지 조건</th></tr></thead><tbody>
     <tr><td>REV-01</td><td>매출 증가율 50% 이상</td></tr>
     <tr><td>INV-01</td><td>재고 증가율이 매출 증가율보다 15%p 이상 높음</td></tr>
     <tr><td>INV-02</td><td>재고회전율 전년 대비 5% 이상 하락</td></tr>
-    <tr><td>INT-01</td><td>총자산 대비 무형자산·영업권 비중 15% 이상</td></tr>
-    <tr><td>INT-02</td><td>증가액 100억 원 이상이며 증가율 5% 이상</td></tr></tbody></table></div>
+    <tr><td>INT-01</td><td>총자산 대비 영업권 제외 무형자산 비중 15% 이상</td></tr>
+    <tr><td>INT-02</td><td>영업권 제외 무형자산 증가액 100억 원 이상이며 증가율 5% 이상</td></tr></tbody></table></div>
     <p class="rule-note">학습용 선별 기준으로, 회계·감사기준의 공식 위험 판정 임계값이 아님. 개별 거래의 계약조건과 주석 확인 필요</p>`);
 }
 function render() {

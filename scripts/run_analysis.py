@@ -8,7 +8,7 @@ from scripts.company_analysis import MODELS, analyze_company
 from src.financial_metrics import (
     average_inventory, get_amount, growth_rate, safe_ratio, to_eok,
 )
-from src.intangible_accounts import METRIC, resolve_balance
+from src.intangible_accounts import METRIC
 from src.rule_evaluation import (
     INVENTORY, MET, PRIOR_TURNOVER, REVENUE, TURNOVER, UNKNOWN,
 )
@@ -45,10 +45,10 @@ def comparison_rows(company, result):
             previous("재고자산"), get_amount(raw, "재고자산", "thstrm_amount"))),
     }
     growth = []
-    for account in ("자산총계", "재고자산", "무형자산·영업권 합계"):
-        if account == "무형자산·영업권 합계":
-            now = resolve_balance(raw, "thstrm_amount").amount
-            prior = resolve_balance(raw, "frmtrm_amount").amount
+    for account in ("자산총계", "재고자산", "영업권 제외 무형자산"):
+        if account == "영업권 제외 무형자산":
+            now = result["screen"].iloc[0]["당기 영업권 제외 무형자산(원)"]
+            prior = result["screen"].iloc[0]["전기 영업권 제외 무형자산(원)"]
         else:
             now, prior = get_amount(raw, account, "thstrm_amount"), previous(account)
         growth.append({
@@ -80,7 +80,7 @@ def write_comparisons(results, output_dir):
 
     screen = combined("screen")
     view = screen[["기업", "재무제표기준"]].copy()
-    for field, label in [("당기합계(원)", "2025 합계(억 원)"), ("전기합계(원)", "2024 합계(억 원)"),
+    for field, label in [("당기 영업권 제외 무형자산(원)", "2025 영업권 제외 무형자산(억 원)"), ("전기 영업권 제외 무형자산(원)", "2024 영업권 제외 무형자산(억 원)"),
                          ("증감액(원)", "증감액(억 원)")]:
         view[label] = screen[field] / 100_000_000
     view["증감률(%)"] = screen["증감률(%)"]

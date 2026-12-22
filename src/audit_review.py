@@ -13,8 +13,8 @@ RULE_ACCOUNTS = {
                "재고자산": ("thstrm_amount", "frmtrm_amount")},
     "INV-02": {"매출원가": ("thstrm_amount", "frmtrm_amount"),
                "재고자산": ("thstrm_amount", "frmtrm_amount", "bfefrmtrm_amount")},
-    "INT-01": {"무형자산·영업권 합계": ("thstrm_amount",), "자산총계": ("thstrm_amount",)},
-    "INT-02": {"무형자산·영업권 합계": ("thstrm_amount", "frmtrm_amount")},
+    "INT-01": {"영업권 제외 무형자산": ("thstrm_amount",), "자산총계": ("thstrm_amount",)},
+    "INT-02": {"영업권 제외 무형자산": ("thstrm_amount", "frmtrm_amount")},
 }
 PERIOD_NAMES = {"thstrm_amount": "당기", "frmtrm_amount": "전기",
                 "bfefrmtrm_amount": "전전기"}
@@ -74,9 +74,9 @@ def load_review_data():
     )
 
 
-def source_rows(raw, account, periods):
+def source_rows(raw, account, periods, scope, year):
     """계정별 실제 사용 기간과 원본 행 연결"""
-    if account != "무형자산·영업권 합계":
+    if account != "영업권 제외 무형자산":
         row = get_account_row(raw, account)
         if row is None:
             raise ValueError(f"신호 산출 계정 {account}의 출처 확인 불가")
@@ -86,14 +86,14 @@ def source_rows(raw, account, periods):
 
     selected = {}
     for field in periods:
-        balance = resolve_balance(raw, field)
+        balance = resolve_balance(raw, field, scope=scope, year=year)
         if balance.amount is None:
             raise ValueError(balance.detail)
-        method = "합산 계정 사용" if len(balance.sources) == 1 else "개별 계정 합산"
         for row in balance.sources:
-            _, fields, _ = selected.setdefault(row["account_id"], (row, [], method))
+            _, fields, methods = selected.setdefault(row["account_id"], (row, [], []))
             fields.append(field)
-    return selected.values()
+            methods.append(f"{PERIOD_NAMES[field]} {balance.detail}")
+    return [(row, fields, " / ".join(methods)) for row, fields, methods in selected.values()]
 
 
 def build_audit_reviews(raw, risk, pbc, *, company, year, scope,
@@ -122,7 +122,7 @@ def build_audit_reviews(raw, risk, pbc, *, company, year, scope,
             raise ValueError(f"{rule}: 회계 검토 연결 정의 없음")
         inputs = []
         for account, periods in RULE_ACCOUNTS[rule].items():
-            for row, fields, method in source_rows(raw, account, periods):
+            for row, fields, method in source_rows(raw, account, periods, scope, year):
                 inputs.append({
                     "account": account, "accountName": row.get("account_nm", account),
                     "accountId": row["account_id"], "statement": row["sj_div"],
@@ -148,9 +148,9 @@ def build_audit_reviews(raw, risk, pbc, *, company, year, scope,
         alternatives = list(ALTERNATIVES[alternative_group])
         if rule == "INT-01":
             alternatives.append({
-                "explanation": "다른 자산의 감소로 인한 무형자산·영업권 비중 상승",
-                "evidence": "무형자산·영업권 합계와 총자산 증감내역을 함께 비교",
-                "challenge": "비중 상승이 실제 무형자산·영업권 합계 증가와 구분되는지 확인"})
+                "explanation": "다른 자산의 감소로 인한 영업권 제외 무형자산 비중 상승",
+                "evidence": "영업권 제외 무형자산과 총자산 증감내역을 함께 비교",
+                "challenge": "비중 상승이 실제 영업권 제외 무형자산 증가와 구분되는지 확인"})
         reviews.append({
             "rule": rule, "company": company, "year": year, "scope": scope,
             "fact": signal["근거"], "issue": ISSUES[rule],

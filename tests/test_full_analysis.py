@@ -19,8 +19,8 @@ class FullAnalysisTests(unittest.TestCase):
         raw = pd.DataFrame([
             {"sj_div": "BS", "account_id": "ifrs-full_Assets",
              "account_nm": "자산총계", "thstrm_amount": "100000000000"},
-            {"sj_div": "BS", "account_id": "ifrs-full_IntangibleAssetsAndGoodwill",
-             "account_nm": "무형자산 및 영업권",
+            {"sj_div": "BS", "account_id": "ifrs-full_IntangibleAssetsOtherThanGoodwill",
+             "account_nm": "영업권 제외 무형자산",
              "thstrm_amount": "30000000000", "frmtrm_amount": "15000000000"},
         ])
 
